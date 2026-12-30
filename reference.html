@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="An MC6809E instruction reference and a guide to Thomson MO5 video memory, registers, addressing modes, and K7 cassette code.">
+  <title>Reference · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="reference.js" defer></script>
+</head>
+<body id="reference-top">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html" aria-current="page">Reference</a>
+        <a class="reference-link language-link" href="fr/reference.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell reference-page">
+    <header class="page-intro">
+      <h1>MC6809E <span>Reference</span></h1>
+      <p>Look up the instructions from the lessons and see how they work together on the Thomson MO5.</p>
+      <nav aria-label="On this page">
+        <a class="reference-link" href="#concepts">Core concepts</a>
+        <a class="reference-link" href="#k7-boilerplate">K7 boilerplate</a>
+        <a class="reference-link" href="#mnemonics">Mnemonics and directives</a>
+      </nav>
+    </header>
+
+    <section class="reference-section" id="concepts" aria-labelledby="concepts-title">
+      <h2 id="concepts-title">Core concepts</h2>
+      <div class="reference-concepts">
+        <article class="panel reference-concept" aria-labelledby="video-memory">
+          <h3 id="video-memory">MO5 video memory</h3>
+          <p>The screen is 320 × 200 pixels. Each scanline uses 40 bytes. A shape byte holds eight horizontal pixels, with bit 7 on the left.</p>
+          <div class="memory-example">
+            <div class="memory-fields">
+              <label>Byte column <input id="memory-column" type="number" min="0" max="39" value="20"></label>
+              <label>Scanline <input id="memory-row" type="number" min="0" max="199" value="96"></label>
+            </div>
+            <output class="memory-address" id="memory-address" for="memory-column memory-row" aria-live="polite">
+              <code id="memory-offset">$0F14</code><span id="memory-position">Pixels 160–167 on scanline 96</span>
+            </output>
+            <div class="memory-bits" id="memory-bits" role="group" aria-label="Toggle the shape byte bits from left to right">
+              <button type="button" aria-label="Bit 7" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 6" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 5" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 4" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 3" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 2" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 1" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 0" aria-pressed="false">0</button>
+            </div>
+            <output class="memory-value" id="memory-value" aria-live="polite">%00010110 · $16</output>
+          </div>
+          <dl class="reference-facts">
+            <div><dt>Find the address</dt><dd><code>40 × scanline + byte column</code>. Add 1 to move right by eight pixels or 40 to move down one scanline.</dd></div>
+            <div><dt>Shape and color</dt><dd>Both planes use <code>$0000–$1FFF</code>. Bit 0 of <code>$A7C0</code> selects shape RAM (1) or color RAM (0). Visible bytes end at <code>$1F3F</code>.</dd></div>
+            <div><dt>Pick the colors</dt><dd>The high nibble sets the color of 1 bits and the low nibble sets the color of 0 bits. The K7 demos use <code>$70</code> for white on black.</dd></div>
+          </dl>
+          <p class="reference-sources"><a href="https://retronik.silicium.org/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 screen layout</a> · <a href="https://retronik.silicium.org/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=123">Video bank selection</a></p>
+        </article>
+
+        <article class="panel reference-concept" aria-labelledby="registers-title">
+          <h3 id="registers-title">Registers and flags</h3>
+          <dl class="reference-pairs">
+            <div><dt><code>A, B</code></dt><dd>8-bit accumulators. A holds a pixel row or a count. B counts rows or holds the right byte when shifting a sprite.</dd></div>
+            <div><dt><code>D</code></dt><dd>A and B treated as one 16-bit register, with A holding the high byte.</dd></div>
+            <div><dt><code>X, U</code></dt><dd>16-bit registers used as pointers. A sprite loop uses X for the screen address and U for the next sprite byte.</dd></div>
+            <div><dt><code>S, PC</code></dt><dd>S points to the system stack. PC points to the next instruction. A subroutine call saves the return address on S.</dd></div>
+            <div><dt><code>DP</code></dt><dd>The high byte of an address in direct-page mode on the hardware.</dd></div>
+            <div><dt><code>Z</code></dt><dd>The zero flag in CC. A compare sets Z when its operands match. <code>BEQ</code> tests for 1 and <code>BNE</code> tests for 0.</dd></div>
+            <div><dt><code>C</code></dt><dd>The carry flag in CC. <code>LSRA</code> sends A’s low bit to C. <code>RORB</code> takes C into B’s high bit.</dd></div>
+          </dl>
+          <p class="reference-sources"><a href="sprite-scroll-carry.html">Try the carry lesson</a> · <a href="https://www.maddes.net/m6809pm/sections.htm">Motorola register guide</a></p>
+        </article>
+
+        <article class="panel reference-concept" aria-labelledby="addressing-title">
+          <h3 id="addressing-title">Addressing modes</h3>
+          <dl class="reference-facts">
+            <div><dt>Immediate <code>LDA #8</code></dt><dd>The instruction contains the value 8. <code>LDU #sprite</code> loads the address of the label.</dd></div>
+            <div><dt>Extended <code>STA $0F14</code></dt><dd>The instruction gives the full 16-bit memory address.</dd></div>
+            <div><dt>Indexed <code>STA 1,X</code></dt><dd>Use an address computed from a register. <code>,X</code> means X itself. <code>,U+</code> uses U, then advances it by one byte.</dd></div>
+            <div><dt>Relative <code>BNE loop</code></dt><dd>The assembler encodes a signed offset to the label from the instruction after the branch.</dd></div>
+            <div><dt>Inherent <code>INCA</code></dt><dd>The instruction already specifies A. It takes no operand.</dd></div>
+            <div><dt>Direct page <code>LDA &lt;$14</code></dt><dd>A hardware assembler can encode just the low byte. With DP set to <code>$20</code>, this reads <code>$2014</code>.</dd></div>
+          </dl>
+          <p>Numbers such as <code>16</code>, <code>$10</code>, and <code>%00010000</code> express the same value in decimal, hexadecimal, and binary.</p>
+          <p class="reference-sources"><a href="https://www.maddes.net/m6809pm/appendix_f.htm">Motorola addressing tables</a></p>
+        </article>
+      </div>
+      <p class="reference-note">The browser models shape RAM and the Z and C flags, and loads each lesson at <code>$2200</code>. The <a href="add-color.html">color lessons</a> also model color RAM and video bank selection.</p>
+    </section>
+
+    <section class="reference-section" id="k7-boilerplate" aria-labelledby="k7-title">
+      <h2 id="k7-title">K7 cassette boilerplate</h2>
+      <p class="reference-note">The K7 versions include code to prepare the MO5, pace the drawing, and return to BASIC. After mounting the cassette, enter <code>LOADM"",,R</code> in MO5 BASIC to load and run it. These excerpts come from <a href="index.html">Count to 10</a>.</p>
+      <div class="reference-concepts">
+        <article class="panel reference-concept" aria-labelledby="k7-setup-title">
+          <h3 id="k7-setup-title">Before the lesson · Setup</h3>
+          <p>Save BASIC’s <code>X</code> register and the original value of <code>$A7C0</code> on the stack. Clear bit 0 to select color RAM, set the eight pixels at <code>$0F14</code> to white on black, then set bit 0 to select shape RAM for drawing.</p>
+          <pre><code>VIDEO_PORT  EQU $A7C0
+SCREEN_BYTE EQU $0F14
+
+    ORG  $6000
+start:
+    PSHS X
+    LDA  VIDEO_PORT
+    PSHS A
+    ANDA #$FE
+    STA  VIDEO_PORT
+    LDA  #$70
+    STA  SCREEN_BYTE
+    LDA  VIDEO_PORT
+    ORA  #1
+    STA  VIDEO_PORT</code></pre>
+          <p>Without this setup, a write to <code>$0F14</code> uses the bank BASIC left selected. The sprite lessons may also clear shape RAM or draw the diagonal background before the core starts.</p>
+        </article>
+        <article class="panel reference-concept" aria-labelledby="k7-delay-title">
+          <h3 id="k7-delay-title">During the lesson · Delay</h3>
+          <p>After each pixel write, load <code>X</code> with <code>$C000</code> and count down to zero. <code>LEAX</code> sets Z when X reaches zero, so <code>BNE</code> repeats the loop while there’s time left. The current number stays in <code>A</code>.</p>
+          <pre><code>    LDX  #$C000
+wait:
+    LEAX -1,X
+    BNE  wait</code></pre>
+          <p><code>LDX</code> takes 3 clocks. Each of the 49,152 iterations takes 8 clocks, for 393,219 clocks total, or about 393 ms at 1 MHz.</p>
+          <p>Without the delay, all ten writes take about 0.13 ms and the final pattern is the one you see. The browser uses its own playback timer.</p>
+        </article>
+        <article class="panel reference-concept" aria-labelledby="k7-cleanup-title">
+          <h3 id="k7-cleanup-title">After the lesson · Cleanup</h3>
+          <p>Pull the saved port value into <code>A</code> and write it back to <code>$A7C0</code>. Then <code>PULS X,PC</code> restores BASIC’s <code>X</code> and pulls the return address into <code>PC</code>.</p>
+          <pre><code>    PULS A
+    STA  VIDEO_PORT
+    PULS X,PC
+
+    END  start</code></pre>
+          <p>Restoring the port selects BASIC’s original video bank. The lesson’s pixel and color data stay in video RAM.</p>
+        </article>
+      </div>
+      <p class="reference-note"><a href="examples/count-pixels.asm">Complete Count to 10 source</a> · <a href="https://www.maddes.net/m6809pm/appendix_d.htm">MC6809E instruction timings</a></p>
+    </section>
+
+    <section class="reference-section" id="mnemonics" aria-labelledby="mnemonics-title">
+      <div class="mnemonic-header">
+        <h2 id="mnemonics-title">Mnemonics and directives</h2>
+        <div id="mnemonic-search" hidden>
+          <label for="mnemonic-query">Find an instruction</label>
+          <input id="mnemonic-query" type="search" placeholder="e.g. LDA or carry" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="reference-search-result" id="mnemonic-result" role="status"></p>
+
+      <section class="mnemonic-group" aria-labelledby="load-store-title">
+        <h3 id="load-store-title">Load, store, and move pointers</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-lda">
+            <h4><code>LDA</code> <span>Load accumulator A</span></h4>
+            <p>Put an 8-bit value in A and set Z if it is zero. Use <code>LDA #1</code> for a literal, <code>LDA $0F14</code> to read a screen byte, or post-increment to read a sprite from memory.</p>
+            <pre><code>LDA ,U+         ; Read at U, then advance U by 1</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldb">
+            <h4><code>LDB</code> <span>Load accumulator B</span></h4>
+            <p>Put an 8-bit value in B and set Z if it is zero. In the fill lesson B counts the 40 bytes of a scanline. In the carry lesson it starts at zero and collects bits from A.</p>
+            <pre><code>LDB #40         ; Start one scanline</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldx">
+            <h4><code>LDX</code> <span>Load index register X</span></h4>
+            <p>Put a 16-bit value in X and set Z if it is zero. Use an immediate address to position the destination pointer. The following indexed write uses the address held in X.</p>
+            <pre><code>LDX #$0F14      ; Point X at the first sprite row
+STA ,X</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldu">
+            <h4><code>LDU</code> <span>Load register U</span></h4>
+            <p>Put a 16-bit value in U and set Z if it is zero. A label with <code>#</code> gives the address of the sprite so U can advance through its bytes independently of X.</p>
+            <pre><code>LDU #sprite     ; Point U at the sprite table
+LDA ,U+</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-sta">
+            <h4><code>STA</code> <span>Store accumulator A</span></h4>
+            <p>Write A to memory and set Z if the stored byte is zero. In shape RAM that byte becomes eight pixels. Use <code>,X</code> for the left block or <code>1,X</code> for its neighbor.</p>
+            <pre><code>STA $0F14       ; Write A to a fixed screen address</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-stb">
+            <h4><code>STB</code> <span>Store accumulator B</span></h4>
+            <p>Write B to memory and set Z if the byte is zero. After a shift through carry, B holds the pixels that belong in the screen byte next to A.</p>
+            <pre><code>STA ,X          ; Write the left half from A
+STB 1,X         ; Write the right half from B</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-leax">
+            <h4><code>LEAX</code> <span>Load an effective address into X</span></h4>
+            <p>Compute an address from an indexed operand and put the address itself in X. Z is set if the resulting X is zero. Use <code>LEAX -320,X</code> to move back up eight MO5 scanlines.</p>
+            <pre><code>LEAX 40,X       ; X = X + 40, one scanline down</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-leau">
+            <h4><code>LEAU</code> <span>Load an effective address into U</span></h4>
+            <p>Compute an address from an indexed operand and put it in U. This is useful for repositioning a table pointer while preserving the flags for the next instruction.</p>
+            <pre><code>LEAU -16,U      ; Back up one 16-byte sprite frame</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="count-test-title">
+        <h3 id="count-test-title">Count, compare, and test</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-inca">
+            <h4><code>INCA</code> <span>Increment A</span></h4>
+            <p>Add 1 to A. The 8-bit result wraps from <code>$FF</code> to <code>$00</code> and updates Z. In Count to 10, the comparison belongs after the increment so 10 is drawn before the exit at 11.</p>
+            <pre><code>INCA
+CMPA #11
+BNE  loop</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-decb">
+            <h4><code>DECB</code> <span>Decrement B</span></h4>
+            <p>Subtract 1 from B and set Z when the result reaches zero. Load B before a loop that writes a fixed number of bytes or rows. Decrementing an initial zero wraps to <code>$FF</code>.</p>
+            <pre><code>DECB
+BNE  row        ; Repeat while B is nonzero</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-dec">
+            <h4><code>DEC</code> <span>Decrement a byte in memory</span></h4>
+            <p>Subtract 1 from a memory byte and set Z from the new value. The carry lesson keeps its shift count in memory so both A and B can hold pixels. Decrementing the counter preserves carry.</p>
+            <pre><code>DEC shifts_left
+BNE shift_row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-clra">
+            <h4><code>CLRA</code> <span>Clear A</span></h4>
+            <p>Set A to zero, set Z, and clear C. The complete MO5 source uses this before a loop that writes blank shape bytes.</p>
+            <pre><code>CLRA
+STA ,U+         ; Write one blank screen byte</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpa">
+            <h4><code>CMPA</code> <span>Compare A</span></h4>
+            <p>Set flags from the temporary subtraction of the operand from A. Z signals equality. C signals an unsigned borrow, which means A is smaller than the operand.</p>
+            <pre><code>CMPA #9
+BEQ  done       ; Finish when the offset reaches 9</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpx">
+            <h4><code>CMPX</code> <span>Compare X</span></h4>
+            <p>Compare the 16-bit X register with an address or value and set Z when they match. In Lesson 07, the sprite stops moving once X reaches block 30 at <code>$0F1E</code>.</p>
+            <pre><code>CMPX #$0F1E
+BNE  next_shift</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpu">
+            <h4><code>CMPU</code> <span>Compare U</span></h4>
+            <p>Compare the 16-bit U register with an address or value. Use a label just past a table to tell when every byte has been read. A fill loop can test for the first address past visible screen RAM.</p>
+            <pre><code>CMPU #sprite_end
+BNE  row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-tst">
+            <h4><code>TST</code> <span>Test a memory byte</span></h4>
+            <p>Read a memory byte and set Z if it equals zero. This lets the carry lesson test its shift counter while A already holds the sprite row and B holds the second byte.</p>
+            <pre><code>TST shifts_left
+BEQ draw_row    ; Draw immediately at offset zero</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="bits-title">
+        <h3 id="bits-title">Combine, shift, and rotate bits</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-anda">
+            <h4><code>ANDA</code> <span>Bitwise AND into A</span></h4>
+            <p>Keep a result bit at 1 only when both input bits are 1. In the hardware setup, a mask of <code>$FE</code> clears just bit 0 of the video port value to select color RAM.</p>
+            <pre><code>LDA  $A7C0
+ANDA #$FE
+STA  $A7C0</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ora">
+            <h4><code>ORA</code> <span>Bitwise OR into A</span></h4>
+            <p>Set a result bit when either input bit is 1. If A holds the sprite row and X points to the background byte, OR preserves the background pixels while adding the sprite’s lit pixels.</p>
+            <pre><code>ORA ,X
+STA ,X          ; Write the combined row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-eora">
+            <h4><code>EORA</code> <span>Exclusive OR into A</span></h4>
+            <p>Set a result bit when the input bits differ. When both are 1, the result is 0. Applying the same mask twice restores the original byte. Try the swap in the overlay lesson and watch the overlap pixels turn off.</p>
+            <pre><code>EORA ,X         ; XOR the sprite with the background
+STA  ,X</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-lsra">
+            <h4><code>LSRA</code> <span>Logical shift right on A</span></h4>
+            <p>Shift A right by one bit. The high bit fills with 0 and the outgoing low bit enters C. For example, <code>$81</code> becomes <code>$40</code> with carry 1.</p>
+            <pre><code>LSRA            ; Send A’s outgoing pixel to carry
+RORB            ; Receive that pixel in B</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-rorb">
+            <h4><code>RORB</code> <span>Rotate B right through carry</span></h4>
+            <p>Shift B right, move the previous carry into bit 7, and move B’s old bit 0 into carry. Pair it with <code>LSRA</code> to shift the 16 pixels in A and B as one row.</p>
+            <pre><code>LDB #0          ; Begin with an empty right byte
+LSRA
+RORB</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="flow-title">
+        <h3 id="flow-title">Branch, call, and return</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-beq">
+            <h4><code>BEQ</code> <span>Branch if equal</span></h4>
+            <p>Jump to a nearby label if Z is 1. After <code>CMPA</code>, this means the values matched. After <code>TST</code>, it means the tested byte was zero.</p>
+            <pre><code>TST shifts_left
+BEQ draw_row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bne">
+            <h4><code>BNE</code> <span>Branch if not equal</span></h4>
+            <p>Jump if Z is 0. After <code>DECB</code>, that means the counter has more work to do. Place the branch after the instruction that sets the intended flag.</p>
+            <pre><code>DECB
+BNE  row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bra">
+            <h4><code>BRA</code> <span>Branch always</span></h4>
+            <p>Jump to a nearby label every time. The short offset can reach from −128 to +127 bytes relative to the following instruction. Here it returns to the start of the frame loop.</p>
+            <pre><code>STA shift_count
+BRA frame</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bsr">
+            <h4><code>BSR</code> <span>Branch to subroutine</span></h4>
+            <p>Put the next instruction’s address on the stack and branch to a nearby routine. The complete MO5 program uses <code>BSR</code> to enter the lesson once video RAM is ready.</p>
+            <pre><code>BSR lesson_code ; Execution resumes here after RTS</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-jsr">
+            <h4><code>JSR</code> <span>Jump to subroutine</span></h4>
+            <p>Save the return address on the stack and call a routine at a memory address. The complete source uses an absolute address for the hardware delay so the routine can sit beyond a short branch’s reach.</p>
+            <pre><code>JSR pause_hardware</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-rts">
+            <h4><code>RTS</code> <span>Return from subroutine</span></h4>
+            <p>Take the saved return address off the system stack and load it into PC. Every <code>BSR</code> or <code>JSR</code> needs a matching return. The lesson monitor supplies a return address for the top-level <code>RTS</code>.</p>
+            <pre><code>done:
+    RTS</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-pshs">
+            <h4><code>PSHS</code> <span>Push registers on the system stack</span></h4>
+            <p>Save selected registers to the stack addressed by S. The hardware wrapper saves D, X and U before drawing so it can give the caller its values back.</p>
+            <pre><code>PSHS D,X,U      ; Save both accumulators and two pointers</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-puls">
+            <h4><code>PULS</code> <span>Pull registers from the system stack</span></h4>
+            <p>Restore registers from the system stack. Use the matching register list for saved values. Include PC to also take the return address and resume the caller.</p>
+            <pre><code>PULS D,X,U,PC   ; Restore the registers and return to BASIC</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="directives-title">
+        <h3 id="directives-title">Assembler directives</h3>
+        <p>Directives tell the assembler how to lay out the program or its data. <code>ORG</code>, <code>EQU</code>, and <code>END</code> appear in the complete MO5 sources.</p>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-fcb">
+            <h4><code>FCB</code> <span>Define bytes</span></h4>
+            <p>Place one or more literal bytes in the assembled program. A sprite label marks the first row so <code>LDU #sprite</code> can point to it. Put data after a return or a branch that skips over it.</p>
+            <pre><code>sprite:
+    FCB %00010000,%00011000</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-equ">
+            <h4><code>EQU</code> <span>Name a constant</span></h4>
+            <p>Give an address or value a symbolic name. The assembler substitutes that value wherever the name is used, so the video port address can be defined in one place.</p>
+            <pre><code>VIDEO_PORT EQU $A7C0</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-org">
+            <h4><code>ORG</code> <span>Set the assembly origin</span></h4>
+            <p>Assign an address to the next emitted byte. The complete programs assemble their machine code starting at <code>$6000</code>.</p>
+            <pre><code>    ORG $6000
+start:</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-end">
+            <h4><code>END</code> <span>Finish assembly</span></h4>
+            <p>Mark the end of the source for the hardware assembler. In the MO5 binary build, the optional label sets the address that <code>LOADM</code> will call.</p>
+            <pre><code>END start</code></pre>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Motorola instruction manual</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_d.htm">Clock counts</a>
+        <a href="#reference-top">Back to top</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

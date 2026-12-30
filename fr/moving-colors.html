@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Déplacez une flèche bleue, blanche et rouge vers la droite sur des couleurs prédéfinies, puis vers le bas en déplaçant ses octets de couleur avec sa forme.">
+  <title>Déplacer un sprite multicolore · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="sprite-lesson scroll-lesson long-scroll-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../moving-colors.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="scroll-in-color.html"><span aria-hidden="true">←</span> Déplacer un sprite sur des blocs colorés</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 10</span><span>Mémoire de couleur</span></p>
+        <h1 id="lesson-title">Déplacer un sprite <span>multicolore</span></h1>
+        <p class="lesson-intro">Déplacez une flèche bleue, blanche et rouge sur un écran noir. Définissez à l’avance les couleurs de ses lignes le long du trajet vers la droite, puis faites suivre ces couleurs à la flèche lorsqu’elle descend.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="moving-colors-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/moving-colors-mo5.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/moving-colors-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="65000" data-run-batch="4096" data-highlight-first-execution aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Démarrer avec un plan de forme vide.
+    LDA  $A7C0
+    ORA  #1           ; Sélectionner la mémoire de forme.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #0
+clear_shapes:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  clear_shapes
+
+; Utiliser le blanc sur noir comme paire de couleurs par défaut.
+    LDA  $A7C0
+    ANDA #$FE         ; Sélectionner la mémoire de couleur.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #$70
+color_screen:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  color_screen
+
+; Définir les mêmes huit couleurs dans les onze colonnes du trajet.
+    LDX  #arrow_colors
+    LDU  #$0F14       ; Pixel (160, 96).
+preset_row:
+    LDA  ,X+
+    LDB  #11          ; Colonnes 20 à 30 incluses.
+preset_column:
+    STA  ,U+
+    DECB
+    BNE  preset_column
+    LEAU 29,U         ; Passer le reste de la ligne d’écran de 40 octets.
+    CMPX #arrow_colors_end
+    BNE  preset_row
+
+; Déplacer la flèche de 80 pixels à droite. Seuls les octets de forme changent ici.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+    LDX  #$0F14
+right_block:
+    LDU  #shifts
+right_frame:
+    LDB  #8
+right_row:
+    LDA  #0
+    STA  -1,X         ; Effacer le bloc laissé derrière la flèche.
+    LDA  ,U+
+    STA  ,X
+    LDA  ,U+
+write_right:
+    STA  1,X
+    LEAX 40,X
+    DECB
+    BNE  right_row
+    LEAX -320,X
+    BSR  frame_done
+    CMPX #$0F1E       ; Tourner au pixel (240, 96).
+    BEQ  move_down
+    CMPU #shifts_end
+    BNE  right_frame
+    LEAX 1,X
+    BRA  right_block
+
+; Descendre la flèche de 32 lignes. Déplacer les octets de couleur avec la forme.
+move_down:
+    LDA  #0
+    STA  ,X           ; Effacer l’ancienne ligne du haut en mémoire de forme.
+    LEAX 40,X         ; X pointe maintenant vers la nouvelle ligne du haut.
+    BSR  move_row_colors
+
+    LDU  #shifts      ; Utiliser shift0, la flèche alignée sur un bloc.
+    LDB  #8
+down_row:
+    LDA  ,U+
+write_down_row:
+    STA  ,X
+    LEAU 1,U          ; Sauter l’octet droit vide de shift0.
+    LEAX 40,X
+    DECB
+    BNE  down_row
+    LEAX -320,X
+    BSR  frame_done
+    CMPX #$141E       ; S’arrêter au pixel (240, 128).
+    BNE  move_down
+    RTS
+
+frame_done:
+    RTS
+
+move_row_colors:
+    LDA  $A7C0
+    ANDA #$FE
+    STA  $A7C0
+    LDA  #$70
+    STA  -40,X        ; Rétablir la couleur par défaut de l’ancienne ligne du haut.
+    LDU  #arrow_colors
+    LDB  #8
+down_color_row:
+    LDA  ,U+
+write_row_color:
+    STA  ,X
+    LEAX 40,X
+    DECB
+    BNE  down_color_row
+    LEAX -320,X       ; Revenir en haut de la nouvelle position pour écrire la forme.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+    RTS
+
+; Huit couleurs de premier plan sur noir, un octet par ligne de la flèche.
+arrow_colors:
+    FCB  $40,$40,$40,$70,$70,$10,$10,$10
+arrow_colors_end:
+
+; Chaque paire contient les octets gauche et droit d’une ligne du sprite.
+shifts:
+shift0: ; 0 px à droite
+    FCB  $10,$00,$18,$00,$1C,$00,$FE,$00
+    FCB  $FE,$00,$1C,$00,$18,$00,$10,$00
+shift1: ; 1 px à droite
+    FCB  $08,$00,$0C,$00,$0E,$00,$7F,$00
+    FCB  $7F,$00,$0E,$00,$0C,$00,$08,$00
+shift2: ; 2 px à droite
+    FCB  $04,$00,$06,$00,$07,$00,$3F,$80
+    FCB  $3F,$80,$07,$00,$06,$00,$04,$00
+shift3: ; 3 px à droite
+    FCB  $02,$00,$03,$00,$03,$80,$1F,$C0
+    FCB  $1F,$C0,$03,$80,$03,$00,$02,$00
+shift4: ; 4 px à droite
+    FCB  $01,$00,$01,$80,$01,$C0,$0F,$E0
+    FCB  $0F,$E0,$01,$C0,$01,$80,$01,$00
+shift5: ; 5 px à droite
+    FCB  $00,$80,$00,$C0,$00,$E0,$07,$F0
+    FCB  $07,$F0,$00,$E0,$00,$C0,$00,$80
+shift6: ; 6 px à droite
+    FCB  $00,$40,$00,$60,$00,$70,$03,$F8
+    FCB  $03,$F8,$00,$70,$00,$60,$00,$40
+shift7: ; 7 px à droite
+    FCB  $00,$20,$00,$30,$00,$38,$01,$FC
+    FCB  $01,$FC,$00,$38,$00,$30,$00,$20
+shifts_end:</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A, octet de couleur, du motif ou du sprite">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulateur B, compteur de la boucle active">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X pointe vers la table des couleurs ou l’adresse d’écran courante">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U pointe vers la table des couleurs, la mémoire vidéo ou les données du sprite">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu couleur du MO5</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-frame-address-register="x" data-frame-checkpoints="write_right write_row_color write_down_row" data-frame-interval="64">Aucune image pour l’instant</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-banked-video="true" data-blocks="2" data-block-rows="2" width="320" height="200" role="img" aria-label="Écran du Thomson MO5 avec quatre blocs du sprite encadrés">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Aperçu vide de 16 pixels sur 16"></div>
+                <figcaption>Zoom · 2 × 2 blocs d’écran</figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Bloc supérieur gauche (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Exécuter met chaque instruction en surbrillance à son premier passage, pendant que la flèche se déplace vers la droite puis vers le bas.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <p class="instruction-count" id="instruction-count">0 instruction</p>
+          <details class="experiment">
+            <summary>Observer ce qui se passe quand les couleurs restent en place</summary>
+            <p>Commentez <code>BSR move_row_colors</code>, puis cliquez sur Exécuter. La flèche garde ses bandes en allant vers la droite. Lorsqu’elle descend vers les lignes aux couleurs par défaut, elle devient blanche.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Déplacement des couleurs</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="FCB LEAU" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Préparer le trajet horizontal</strong><span>Écrivez les mêmes huit octets de couleur dans chaque colonne, de 20 à 30. Les trois premières lignes sont bleues, les deux lignes du milieu sont blanches et les trois dernières sont rouges.</span></span>
+              <code>FCB / LEAU</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="STA CMPX" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Avancer à droite en mémoire de forme</strong><span>Écrivez les deux octets de chaque ligne du sprite décalé. Chaque ligne reste à la même hauteur en passant d’un octet à l’autre et garde sa couleur de premier plan prédéfinie.</span></span>
+              <code>STA / CMPX</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="ANDA BSR ORA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Descendre dans les deux plans</strong><span>Effacez l’ancienne ligne du haut et ajoutez 40 à l’adresse. Écrivez les huit octets de couleur à la nouvelle position, revenez en mémoire de forme et redessinez la flèche à cet endroit.</span></span>
+              <code>ANDA / ORA</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">La flèche part de (160, 96), tourne à (240, 96) et s’arrête à (240, 128).</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Mémoire vidéo du MO5</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Le%20Manuel%20Technique%20du%20MO5%20%28Oury%20-%20Cedic%20Nathan%201985%29.pdf#page=21">Palette du MO5</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

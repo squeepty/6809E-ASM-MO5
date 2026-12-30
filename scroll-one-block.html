@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Move an arrow one screen block to the right with MC6809E assembly.">
+  <title>Move a sprite by one block · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/scroll-one-block.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="sprite-or.html"><span aria-hidden="true">←</span> Overlay a sprite with OR</a>
+        <a class="reference-link" href="sprite-scroll.html">Move a sprite by one pixel <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 05</span><span>Block movement</span></p>
+        <h1 id="lesson-title">Move a sprite by <span>one block</span></h1>
+        <p class="lesson-intro">Move the 8×8 arrow one block to the right. Restore the diagonal pattern in its old block as you draw the arrow eight pixels farther right.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="scroll-one-block-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/scroll-one-block-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/scroll-one-block-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="1024" aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; The diagonal background is already drawn in shape RAM.
+    LDX  #$0F14       ; Top row of block (20, 12).
+    BSR  frame       ; Draw the starting position.
+    LEAX 1,X         ; Move one block (eight pixels) to the right.
+    BSR  frame       ; Restore the old block and draw the new one.
+    RTS
+
+frame:
+    LDU  #sprite      ; Reuse the same eight sprite bytes.
+    LDB  #8
+row:
+    LDA  -16,X       ; Read the pattern from an untouched block.
+restore_row:
+    STA  -1,X        ; Restore the block just to the left.
+    LDA  ,U+
+    ORA  ,X          ; Keep the pattern in the destination.
+draw_row:
+    STA  ,X
+    LEAX 40,X        ; Next scanline in this block.
+    DECB
+    BNE  row
+    LEAX -320,X      ; Back up eight scanlines.
+frame_done:
+    RTS
+
+sprite:
+    FCB  %00010000
+    FCB  %00011000
+    FCB  %00011100
+    FCB  %11111110
+    FCB  %11111110
+    FCB  %00011100
+    FCB  %00011000
+    FCB  %00010000</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, the current pixel row">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulator B, the number of rows remaining">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X, the address of the current screen row">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U, the address of the next sprite byte">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Shape RAM preview</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-preview-write-interval="250" data-frame-step="8" data-show-offset="true">No frame yet</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-background="diagonal" data-blocks="2" data-preview-address="0x0F14" width="320" height="200" role="img" aria-label="Thomson MO5 screen with the two zoom blocks outlined">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Two adjacent 8 by 8 blocks with diagonal lines"></div>
+                <figcaption><span>Start</span><span>Destination</span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Left block (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Run shows one byte at a time. On each row of the move, the left block is restored before the right block is redrawn.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Sprite Moves</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-instructions="LDA -16,X|STA -1,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Restore the previous block</strong><span>Read the diagonal pattern from an untouched column on the same scanline. Copy it into the byte immediately to the left of X.</span></span>
+              <code>LDA / STA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LDU LDB ORA DECB BNE" data-instructions="LDA ,U+|STA ,X|LEAX 40,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Draw the same arrow again</strong><span>OR each sprite row with the background at <code>,X</code>. Add 40 to X to reach the same column on the next scanline.</span></span>
+              <code>ORA / DECB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="BSR RTS" data-instructions="LEAX -320,X|LEAX 1,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Advance one block</strong><span><code>frame</code> backs X up 320 bytes to the top of the block before returning. After the first call, add one to X and call <code>frame</code> again to move the arrow eight pixels right.</span></span>
+              <code>BSR / LEAX</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">The first frame draws block 20. The second moves the arrow to block 21.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

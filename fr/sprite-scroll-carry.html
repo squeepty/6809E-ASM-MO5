@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Déplacez un sprite 8×8 pixel par pixel en décalant ses lignes via la retenue du MC6809E.">
+  <title>Déplacer un sprite avec la retenue · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="sprite-lesson scroll-lesson carry-scroll-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../sprite-scroll-carry.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="sprite-scroll.html"><span aria-hidden="true">←</span> Déplacer un sprite d’un pixel</a>
+        <a class="reference-link" href="scroll-ten-blocks.html">Déplacer un sprite sur 10 blocs <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 06 · Variante</span><span>Indicateur de retenue</span></p>
+        <h1 id="lesson-title">Déplacer un sprite avec <span>la retenue</span></h1>
+        <p class="lesson-intro">Déplacez la même flèche sur deux blocs d’écran à partir d’un seul sprite de huit octets. Décalez chaque ligne en passant par la retenue pour produire l’image suivante.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="sprite-scroll-carry-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/sprite-scroll-carry-mo5.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/sprite-scroll-carry-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="3000" data-run-batch="512" aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+    LDA  #0
+    STA  shift_count  ; La première image est sans décalage
+    LDX  #$0F14       ; Bloc d’écran gauche
+frame:
+    LDU  #sprite      ; Relire le même sprite à chaque image
+row:
+    LDA  shift_count
+    STA  shifts_left
+    LDA  ,U+          ; A contient d’abord la ligne d’origine
+    LDB  #0           ; B contient d’abord un octet droit vide
+    TST  shifts_left
+    BEQ  draw_row
+shift_row:
+    LSRA              ; Le bit de poids faible de A passe dans la retenue
+pass_carry:
+    RORB              ; La retenue entre dans le bit de poids fort de B
+    DEC  shifts_left
+    BNE  shift_row
+draw_row:
+    STA  ,X           ; Le bloc gauche reçoit A
+write_right:
+    STB  1,X          ; Le bloc droit reçoit B
+    LEAX 40,X         ; Descendre d’une ligne d’écran
+    CMPU #sprite_end
+    BNE  row
+frame_done:
+    LEAX -320,X       ; Revenir en haut du bloc
+    LDA  shift_count
+    INCA
+    CMPA #9           ; Tous les décalages de 0 à 8 sont terminés
+    BEQ  done
+    STA  shift_count
+    BRA  frame
+done:
+    RTS
+
+sprite:
+    FCB  %00010000
+    FCB  %00011000
+    FCB  %00011100
+    FCB  %11111110
+    FCB  %11111110
+    FCB  %00011100
+    FCB  %00011000
+    FCB  %00010000
+sprite_end:
+shift_count: FCB 0    ; Décalage de l’image en pixels
+shifts_left: FCB 0    ; Décalages restants pour cette ligne</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A, octet gauche du sprite">A · octet gauche</dt><dd data-register="a" data-binary="8">—</dd></div>
+            <div><dt title="Accumulateur B, octet droit du sprite">B · octet droit</dt><dd data-register="b" data-binary="8">—</dd></div>
+            <div><dt title="Indicateur de retenue, bit transmis entre A et B">Retenue</dt><dd data-register="c">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu de la mémoire de forme</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-frame-checkpoints="shift_row pass_carry write_right" data-show-offset="true">Aucune image pour l’instant</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-blocks="2" width="320" height="200" role="img" aria-label="Écran du MO5 avec deux blocs adjacents du sprite encadrés">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Aperçu vide de 16 pixels sur 8"></div>
+                <figcaption><span>Bloc gauche</span><span>Bloc droit</span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Bloc gauche (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Exécuter enchaîne neuf images. Mettez l’exécution en pause, puis utilisez Pas à pas pour observer la retenue entre les instructions.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>Suivre un bit dès le premier décalage</summary>
+            <p>Remplacez le premier <code>FCB %00010000</code> par <code>FCB %10000001</code>, puis cliquez sur Exécuter. Après un décalage d’un pixel, la première ligne du zoom affiche <code>01000000</code> à gauche et <code>10000000</code> à droite.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Décalage par la retenue</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="LDU LDA LDB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Partir d’une ligne</strong><span>Lisez l’octet d’origine du sprite dans A. Initialisez B à zéro : le bloc droit reçoit uniquement les pixels qui débordent du bloc gauche.</span></span>
+              <code>LDA / LDB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LSRA RORB DEC" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Faire passer un bit par la retenue</strong><span><code>LSRA</code> décale A vers la droite et envoie son bit de poids faible dans C. <code>RORB</code> décale B vers la droite et place ce bit en position de poids fort. Répétez l’opération une fois par pixel de décalage.</span></span>
+              <code>LSRA / RORB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="STB CMPU" data-instructions="STA ,X|LEAX 40,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Écrire les deux blocs</strong><span>Écrivez A dans le bloc gauche et B dans le bloc droit. Avancez de 40 octets pour dessiner la ligne suivante.</span></span>
+              <code>STA / STB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="INCA CMPA BRA RTS" data-instructions="LEAX -320,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Produire l’image suivante</strong><span>Revenez en haut du sprite et augmentez le décalage. À huit pixels, tous les bits sont passés dans le bloc droit.</span></span>
+              <code>INCA / CMPA</code>
+            </button>
+          </li>
+        </ol>
+        <section class="shift-performance" aria-labelledby="performance-title">
+          <h3 id="performance-title">Quelle méthode est la plus rapide ?</h3>
+          <p><strong>Le dessin à partir d’une table prédécalée est environ 3,4 fois plus rapide en moyenne.</strong> Sa boucle prend 248 cycles MC6809E par image. La boucle par retenue prend 512 cycles pour un décalage d’un pixel et 848 cycles en moyenne sur les neuf décalages. Ces chiffres couvrent les huit lignes d’écran, hors préparation de l’image et pauses d’affichage.</p>
+          <p>La méthode par précalcul stocke 144 octets d’images. La méthode par retenue utilise 10 octets pour le sprite et ses deux compteurs, puis décale chaque ligne pendant l’exécution.</p>
+          <p>Les deux démonstrations affichent environ une image toutes les 240 ms et semblent donc aussi rapides l’une que l’autre quand vous cliquez sur <strong>Exécuter</strong>.</p>
+          <p><a href="sprite-scroll.html">Leçon sur les images prédécalées</a> · <a href="https://www.maddes.net/m6809pm/appendix_d.htm">Temps d’exécution des instructions Motorola</a></p>
+        </section>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Mémoire vidéo du MO5</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

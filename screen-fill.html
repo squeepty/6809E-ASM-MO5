@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Fill the Thomson MO5 screen with a repeating diagonal pattern using MC6809E assembly.">
+  <title>Fill the Screen · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson fill-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/screen-fill.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="sprite.html"><span aria-hidden="true">←</span> Draw a sprite</a>
+        <a class="reference-link" href="sprite-or.html">Overlay a sprite with OR <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 03</span><span>Video memory</span></p>
+        <h1 id="lesson-title">Fill the screen <span>with a pattern</span></h1>
+        <p class="lesson-intro">Repeat an 8×8 diagonal tile across the Thomson MO5 screen. Watch eight pattern bytes turn into 200 scanlines.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="screen-fill-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/screen-fill-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/screen-fill-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="30000" data-run-batch="384" aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Start with shape RAM selected.
+fill_background:
+    LDU  #$0000      ; First byte of shape RAM
+bg_tile:
+    LDX  #background ; Restart the eight-row tile
+    LDA  ,X+         ; Read the first row byte
+bg_row:
+    LDB  #40         ; 40 bytes per scanline
+bg_column:
+    STA  ,U+         ; Write the row byte and advance U
+    DECB
+    BNE  bg_column
+    LDA  ,X+         ; Read the next row byte
+    BNE  bg_row      ; Zero marks the end of the tile
+    CMPU #$1F40      ; First byte past visible shape RAM
+    BNE  bg_tile
+    RTS
+
+background:
+    FCB  %10000000
+    FCB  %01000000
+    FCB  %00100000
+    FCB  %00010000
+    FCB  %00001000
+    FCB  %00000100
+    FCB  %00000010
+    FCB  %00000001
+    FCB  0           ; End marker</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, the current pattern byte">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulator B, the bytes remaining in the scanline">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X, the address of the next pattern byte">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U, the address of the next screen byte">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Shape RAM preview</h3><span id="screen-bytes">0 of 8000 bytes written</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" width="320" height="200" role="img" aria-label="Thomson MO5 screen showing the bytes written to shape RAM">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+            </div>
+            <p class="trace-detail" id="trace-detail">Run fills the screen from top to bottom. Step executes one instruction.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>Add a horizontal stripe</summary>
+            <p>Change the first pattern byte from <code>%10000000</code> to <code>%11111111</code> and press Run. All eight pixels in that tile row turn on, making a solid line every eight scanlines.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Fill Works</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="FCB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Store eight tile rows</strong><span>Each byte holds eight pixels. The single 1 moves one bit right on each row. A final zero marks the end of the table.</span></span>
+              <code>FCB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LDX LDA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Read a tile row</strong><span><code>LDA ,X+</code> loads the row byte into A and advances X to the next pattern byte.</span></span>
+              <code>LDX / LDA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="LDB STA DECB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Fill one scanline</strong><span><code>STA ,U+</code> writes the same byte and advances U. B counts 40 writes, covering all 320 pixels in the scanline.</span></span>
+              <code>STA / DECB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="LDU CMPU RTS" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Repeat to the bottom</strong><span>At the end marker, X returns to the start of the tile. U keeps moving through shape RAM. The routine ends when U reaches <code>$1F40</code>.</span></span>
+              <code>CMPU / RTS</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">Each eight-row pass adds 320 bytes. The screen holds 25 passes.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

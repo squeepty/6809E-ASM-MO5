@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Browse the interactive MC6809E lessons for the Thomson MO5, from your first loop to sprites and color graphics.">
+  <title>Lessons · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html" aria-current="page">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/lessons.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell lessons-page">
+    <header class="page-intro">
+      <h1>Lessons</h1>
+      <p>Program the Thomson MO5 in MC6809E assembly, from your first loop to drawing and moving sprites in color.</p>
+    </header>
+
+    <ol class="lesson-list" role="list">
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/count.png" width="96" height="56" alt="The pixel row for decimal 10, with two bits lit">
+        <div>
+          <p class="lesson-card-number">Lesson 01</p>
+          <h2><a href="index.html">Count to 10</a></h2>
+          <p class="lesson-card-description">Write ten numbers to shape RAM at <code>$0F14</code>. The monitor traces each write and shows its eight-pixel pattern.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/sprite.png" width="96" height="56" alt="An eight-pixel-wide arrow pointing right">
+        <div>
+          <p class="lesson-card-number">Lesson 02</p>
+          <h2><a href="sprite.html">Draw an 8×8 sprite</a></h2>
+          <p class="lesson-card-description">Copy eight binary bytes to shape RAM with a nine-instruction routine. The screen and zoom update as you write each row.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/screen-fill.png" width="96" height="56" loading="lazy" alt="Evenly spaced diagonal lines">
+        <div>
+          <p class="lesson-card-number">Lesson 03</p>
+          <h2><a href="screen-fill.html">Fill the screen with a pattern</a></h2>
+          <p class="lesson-card-description">Repeat an eight-row tile across all 8,000 bytes of visible shape RAM. Watch the diagonal pattern fill the screen.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/sprite-or.png" width="96" height="56" loading="lazy" alt="An arrow over a diagonal pattern">
+        <div>
+          <p class="lesson-card-number">Lesson 04</p>
+          <h2><a href="sprite-or.html">Overlay a sprite with OR</a></h2>
+          <p class="lesson-card-description">Use <code>ORA ,X</code> to draw over the diagonal pattern while keeping its pixels lit. The monitor shows both bytes and their OR result. Try <code>EORA ,X</code> to see what XOR does to the overlap.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/scroll-one-block.png" width="96" height="56" loading="lazy" alt="An arrow beside its restored block on the diagonal pattern">
+        <div>
+          <p class="lesson-card-number">Lesson 05</p>
+          <h2><a href="scroll-one-block.html">Move a sprite by one block</a></h2>
+          <p class="lesson-card-description">Move the arrow one block to the right. Watch the zoom restore the diagonal pattern on the left and redraw the arrow on the right.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/sprite-scroll.png" width="96" height="56" loading="lazy" alt="A shifted arrow spanning two adjacent screen blocks">
+        <div>
+          <p class="lesson-card-number">Lesson 06</p>
+          <h2><a href="sprite-scroll.html">Move a sprite by one pixel</a></h2>
+          <p class="lesson-card-description">Draw nine pre-shifted versions of the arrow across two adjacent screen blocks. Each frame uses 16 bytes in memory. Run plays the frames and Step advances one instruction.</p>
+        </div>
+        <div class="lesson-alternative">
+          <h3><a href="sprite-scroll-carry.html">Move a sprite with carry</a></h3>
+          <p class="lesson-card-description">Make the same nine frames from one eight-byte sprite. <code>LSRA</code> shifts each row and <code>RORB</code> carries the outgoing bit into the second screen block.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/scroll-ten-blocks.png" width="96" height="56" loading="lazy" alt="An arrow spanning two blocks over diagonal lines">
+        <div>
+          <p class="lesson-card-number">Lesson 07</p>
+          <h2><a href="scroll-ten-blocks.html">Move a sprite through 10 blocks</a></h2>
+          <p class="lesson-card-description">Fill shape RAM and move the arrow 80 pixels to the right. Restore the pattern behind it and use OR to draw each frame.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/add-color.png" width="96" height="56" loading="lazy" alt="Diagonal lines drawn in several foreground and background colors">
+        <div>
+          <p class="lesson-card-number">Lesson 08</p>
+          <h2><a href="add-color.html">Add colors</a></h2>
+          <p class="lesson-card-description">Draw the diagonal pattern using ten foreground and background color pairs from color RAM.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/scroll-in-color.png" width="96" height="56" loading="lazy" alt="An arrow outlined over a multicolored diagonal pattern">
+        <div>
+          <p class="lesson-card-number">Lesson 09</p>
+          <h2><a href="scroll-in-color.html">Move a sprite through colors</a></h2>
+          <p class="lesson-card-description">Draw the same color pattern and move the arrow across it.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="assets/lesson-previews/moving-colors.png" width="96" height="56" loading="lazy" alt="A blue, white, and red arrow on a black screen">
+        <div>
+          <p class="lesson-card-number">Lesson 10</p>
+          <h2><a href="moving-colors.html">Move a multi colors sprite</a></h2>
+          <p class="lesson-card-description">Move a blue, white, and red arrow across preset colors on a black screen, then update the color bytes on every step down.</p>
+        </div>
+      </li>
+    </ol>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Move a blue, white, and red arrow right with preset colors, then down by moving its color bytes with its shape.">
+  <title>Move a multi colors sprite · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson scroll-lesson long-scroll-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/moving-colors.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="scroll-in-color.html"><span aria-hidden="true">←</span> Move a sprite through colors</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 10</span><span>Color RAM</span></p>
+        <h1 id="lesson-title">Move a <span>multi colors</span> sprite</h1>
+        <p class="lesson-intro">Move a blue, white, and red arrow across a black screen. Preset its row colors along the path to the right, then move those colors with the arrow as it travels down.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="moving-colors-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/moving-colors-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/moving-colors-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="65000" data-run-batch="4096" data-highlight-first-execution aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Start with an empty shape plane.
+    LDA  $A7C0
+    ORA  #1           ; Select shape RAM.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #0
+clear_shapes:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  clear_shapes
+
+; Use white on black as the default color pair.
+    LDA  $A7C0
+    ANDA #$FE         ; Select color RAM.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #$70
+color_screen:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  color_screen
+
+; Preset the same eight colors across all eleven columns of the route.
+    LDX  #arrow_colors
+    LDU  #$0F14       ; Pixel (160, 96).
+preset_row:
+    LDA  ,X+
+    LDB  #11          ; Columns 20 through 30, including both endpoints.
+preset_column:
+    STA  ,U+
+    DECB
+    BNE  preset_column
+    LEAU 29,U         ; Skip the rest of the 40-byte scanline.
+    CMPX #arrow_colors_end
+    BNE  preset_row
+
+; Move the arrow 80 pixels right. Only the shape bytes change here.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+    LDX  #$0F14
+right_block:
+    LDU  #shifts
+right_frame:
+    LDB  #8
+right_row:
+    LDA  #0
+    STA  -1,X         ; Clear the trailing block.
+    LDA  ,U+
+    STA  ,X
+    LDA  ,U+
+write_right:
+    STA  1,X
+    LEAX 40,X
+    DECB
+    BNE  right_row
+    LEAX -320,X
+    BSR  frame_done
+    CMPX #$0F1E       ; Turn at pixel (240, 96).
+    BEQ  move_down
+    CMPU #shifts_end
+    BNE  right_frame
+    LEAX 1,X
+    BRA  right_block
+
+; Move the arrow 32 scanlines down. Move the color bytes as well as the shape.
+move_down:
+    LDA  #0
+    STA  ,X           ; Erase the old top row in shape RAM.
+    LEAX 40,X         ; X now points to the new top row.
+    BSR  move_row_colors
+
+    LDU  #shifts      ; Use shift0, the block-aligned arrow.
+    LDB  #8
+down_row:
+    LDA  ,U+
+write_down_row:
+    STA  ,X
+    LEAU 1,U          ; Skip the empty right-hand byte of shift0.
+    LEAX 40,X
+    DECB
+    BNE  down_row
+    LEAX -320,X
+    BSR  frame_done
+    CMPX #$141E       ; Stop at pixel (240, 128).
+    BNE  move_down
+    RTS
+
+frame_done:
+    RTS
+
+move_row_colors:
+    LDA  $A7C0
+    ANDA #$FE
+    STA  $A7C0
+    LDA  #$70
+    STA  -40,X        ; Restore the old top row's default color.
+    LDU  #arrow_colors
+    LDB  #8
+down_color_row:
+    LDA  ,U+
+write_row_color:
+    STA  ,X
+    LEAX 40,X
+    DECB
+    BNE  down_color_row
+    LEAX -320,X       ; Back to the new top for the shape write.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+    RTS
+
+; Eight foreground colors on black, one byte per arrow row.
+arrow_colors:
+    FCB  $40,$40,$40,$70,$70,$10,$10,$10
+arrow_colors_end:
+
+; Each pair holds the left and right bytes of one sprite row.
+shifts:
+shift0: ; 0 px right
+    FCB  $10,$00,$18,$00,$1C,$00,$FE,$00
+    FCB  $FE,$00,$1C,$00,$18,$00,$10,$00
+shift1: ; 1 px right
+    FCB  $08,$00,$0C,$00,$0E,$00,$7F,$00
+    FCB  $7F,$00,$0E,$00,$0C,$00,$08,$00
+shift2: ; 2 px right
+    FCB  $04,$00,$06,$00,$07,$00,$3F,$80
+    FCB  $3F,$80,$07,$00,$06,$00,$04,$00
+shift3: ; 3 px right
+    FCB  $02,$00,$03,$00,$03,$80,$1F,$C0
+    FCB  $1F,$C0,$03,$80,$03,$00,$02,$00
+shift4: ; 4 px right
+    FCB  $01,$00,$01,$80,$01,$C0,$0F,$E0
+    FCB  $0F,$E0,$01,$C0,$01,$80,$01,$00
+shift5: ; 5 px right
+    FCB  $00,$80,$00,$C0,$00,$E0,$07,$F0
+    FCB  $07,$F0,$00,$E0,$00,$C0,$00,$80
+shift6: ; 6 px right
+    FCB  $00,$40,$00,$60,$00,$70,$03,$F8
+    FCB  $03,$F8,$00,$70,$00,$60,$00,$40
+shift7: ; 7 px right
+    FCB  $00,$20,$00,$30,$00,$38,$01,$FC
+    FCB  $01,$FC,$00,$38,$00,$30,$00,$20
+shifts_end:</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, a color, pattern, or sprite byte">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulator B, the active loop counter">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X points to the color table or current screen address">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U points to the color table, video RAM, or sprite data">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>MO5 color preview</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-frame-address-register="x" data-frame-checkpoints="write_right write_row_color write_down_row" data-frame-interval="64">No frame yet</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-banked-video="true" data-blocks="2" data-block-rows="2" width="320" height="200" role="img" aria-label="Thomson MO5 screen with four sprite blocks outlined">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Blank 16 by 16 pixel preview"></div>
+                <figcaption>Zoom · 2 × 2 screen blocks</figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Top-left block (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Run highlights each instruction on its first execution as the arrow moves right, then down.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <p class="instruction-count" id="instruction-count">0 instructions</p>
+          <details class="experiment">
+            <summary>See what happens when the colors stay put</summary>
+            <p>Comment out <code>BSR move_row_colors</code> and press Run. The arrow keeps its stripes while moving right. As it moves down into rows with the default colors, it turns white.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Colors Move</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="FCB LEAU" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Preset the horizontal route</strong><span>Store the same eight color bytes in every column from 20 through 30. The first three rows are blue, the middle two are white, and the bottom three are red.</span></span>
+              <code>FCB / LEAU</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="STA CMPX" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Move right in shape RAM</strong><span>Write the two bytes of each shifted sprite row. Its screen row stays the same as it crosses byte boundaries, so it keeps the same preset foreground color.</span></span>
+              <code>STA / CMPX</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="ANDA BSR ORA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Move down in both planes</strong><span>Erase the old top row and add 40 to the address. Write the eight color bytes at the new position, then switch back to shape RAM and redraw the arrow there.</span></span>
+              <code>ANDA / ORA</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">The arrow starts at (160, 96), turns at (240, 96), and stops at (240, 128).</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Le%20Manuel%20Technique%20du%20MO5%20%28Oury%20-%20Cedic%20Nathan%201985%29.pdf#page=21">MO5 color palette</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Déplacez un sprite 8×8 pixel par pixel sur deux blocs d’écran du Thomson MO5.">
+  <title>Déplacer un sprite d’un pixel · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="sprite-lesson scroll-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../sprite-scroll.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="scroll-one-block.html"><span aria-hidden="true">←</span> Déplacer un sprite d’un bloc</a>
+        <a class="reference-link" href="sprite-scroll-carry.html">Déplacer un sprite avec la retenue</a>
+        <a class="reference-link" href="scroll-ten-blocks.html">Déplacer un sprite sur 10 blocs <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 06</span><span>Déplacement par pixels</span></p>
+        <h1 id="lesson-title">Déplacer un sprite <span>d’un pixel</span></h1>
+        <p class="lesson-intro">Déplacez la flèche 8×8 d’origine sur deux blocs d’écran. Chaque version en mémoire la décale d’un pixel de plus vers la droite.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="sprite-scroll-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/sprite-scroll-mo5.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/sprite-scroll-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+    LDU  #frames     ; Commencer par le sprite d’origine
+frame:
+    LDX  #$0F14      ; Bloc d’écran gauche
+    LDB  #8          ; Huit lignes par image
+row:
+    LDA  ,U+         ; Lire l’octet gauche
+    STA  ,X          ; Écrire dans le bloc gauche
+    LDA  ,U+         ; Lire l’octet droit
+write_right:
+    STA  1,X         ; Écrire dans le bloc droit
+next_row:
+    LEAX 40,X        ; Descendre les deux blocs d’une ligne
+    DECB
+    BNE  row
+frame_done:
+    CMPU #frames_end ; La lecture de la table d’images est-elle terminée ?
+    BNE  frame
+    RTS
+
+; Chaque ligne se compose d’un octet gauche et d’un octet droit.
+frames:
+shift0: ; 0 px à droite
+  FCB %00010000,%00000000
+  FCB %00011000,%00000000
+  FCB %00011100,%00000000
+  FCB %11111110,%00000000
+  FCB %11111110,%00000000
+  FCB %00011100,%00000000
+  FCB %00011000,%00000000
+  FCB %00010000,%00000000
+
+shift1: ; 1 px à droite
+  FCB %00001000,%00000000
+  FCB %00001100,%00000000
+  FCB %00001110,%00000000
+  FCB %01111111,%00000000
+  FCB %01111111,%00000000
+  FCB %00001110,%00000000
+  FCB %00001100,%00000000
+  FCB %00001000,%00000000
+
+shift2: ; 2 px à droite
+  FCB %00000100,%00000000
+  FCB %00000110,%00000000
+  FCB %00000111,%00000000
+  FCB %00111111,%10000000
+  FCB %00111111,%10000000
+  FCB %00000111,%00000000
+  FCB %00000110,%00000000
+  FCB %00000100,%00000000
+
+shift3: ; 3 px à droite
+  FCB %00000010,%00000000
+  FCB %00000011,%00000000
+  FCB %00000011,%10000000
+  FCB %00011111,%11000000
+  FCB %00011111,%11000000
+  FCB %00000011,%10000000
+  FCB %00000011,%00000000
+  FCB %00000010,%00000000
+
+shift4: ; 4 px à droite
+  FCB %00000001,%00000000
+  FCB %00000001,%10000000
+  FCB %00000001,%11000000
+  FCB %00001111,%11100000
+  FCB %00001111,%11100000
+  FCB %00000001,%11000000
+  FCB %00000001,%10000000
+  FCB %00000001,%00000000
+
+shift5: ; 5 px à droite
+  FCB %00000000,%10000000
+  FCB %00000000,%11000000
+  FCB %00000000,%11100000
+  FCB %00000111,%11110000
+  FCB %00000111,%11110000
+  FCB %00000000,%11100000
+  FCB %00000000,%11000000
+  FCB %00000000,%10000000
+
+shift6: ; 6 px à droite
+  FCB %00000000,%01000000
+  FCB %00000000,%01100000
+  FCB %00000000,%01110000
+  FCB %00000011,%11111000
+  FCB %00000011,%11111000
+  FCB %00000000,%01110000
+  FCB %00000000,%01100000
+  FCB %00000000,%01000000
+
+shift7: ; 7 px à droite
+  FCB %00000000,%00100000
+  FCB %00000000,%00110000
+  FCB %00000000,%00111000
+  FCB %00000001,%11111100
+  FCB %00000001,%11111100
+  FCB %00000000,%00111000
+  FCB %00000000,%00110000
+  FCB %00000000,%00100000
+
+shift8: ; 8 px à droite
+  FCB %00000000,%00010000
+  FCB %00000000,%00011000
+  FCB %00000000,%00011100
+  FCB %00000000,%11111110
+  FCB %00000000,%11111110
+  FCB %00000000,%00011100
+  FCB %00000000,%00011000
+  FCB %00000000,%00010000
+frames_end:</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A, ligne de pixels courante">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulateur B, nombre de lignes restantes">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X, adresse de la ligne d’écran courante">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U, adresse du prochain octet du sprite">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu de la mémoire de forme</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-frame-checkpoints="write_right next_row">Aucune image pour l’instant</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-blocks="2" width="320" height="200" role="img" aria-label="Écran du MO5 avec deux blocs adjacents du sprite encadrés">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Aperçu vide de 16 pixels sur 8"></div>
+                <figcaption><span>Bloc gauche</span><span>Bloc droit</span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Bloc gauche (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Exécuter enchaîne les images complètes. Pas à pas exécute une instruction.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>Démarrer à mi-chemin</summary>
+            <p>Remplacez <code>LDU #frames</code> par <code>LDU #shift4</code>, puis cliquez sur Exécuter. La première image démarre quatre pixels plus à droite et la même boucle dessine les versions restantes.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Déplacement du sprite</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="FCB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Stocker neuf versions</strong><span>De <code>shift0</code> à <code>shift8</code>, les données représentent la même flèche avec des décalages successifs. Chaque version contient huit lignes de deux octets.</span></span>
+              <code>FCB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LDA STA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Écrire les deux moitiés</strong><span>Copiez l’octet gauche à l’adresse <code>,X</code> et l’octet droit à l’adresse <code>1,X</code>. Un zéro efface un pixel de l’image précédente.</span></span>
+              <code>LDA / STA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="LEAX DECB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Terminer l’image</strong><span>Avancez X de 40 octets par ligne d’écran. B compte les huit lignes et U avance de 16 octets au total.</span></span>
+              <code>LEAX / DECB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="LDX CMPU BNE RTS" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Dessiner la version suivante</strong><span>Ramenez X à la même position à l’écran et poursuivez la lecture avec U. La boucle s’arrête lorsque U atteint <code>frames_end</code>.</span></span>
+              <code>CMPU / BNE</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer"><span>L’exécution affiche le dessin à l’adresse <code>frame_done</code>. La table des images occupe 144 octets.</span></p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Mémoire vidéo du MO5</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

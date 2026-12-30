@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Déplacez une flèche d’un bloc d’écran vers la droite en assembleur MC6809E.">
+  <title>Déplacer un sprite d’un bloc · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="sprite-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../scroll-one-block.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="sprite-or.html"><span aria-hidden="true">←</span> Superposer un sprite avec OU</a>
+        <a class="reference-link" href="sprite-scroll.html">Déplacer un sprite d’un pixel <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 05</span><span>Déplacement par blocs</span></p>
+        <h1 id="lesson-title">Déplacer un sprite <span>d’un bloc</span></h1>
+        <p class="lesson-intro">Déplacez la flèche 8×8 d’un bloc vers la droite. Rétablissez le motif diagonal dans l’ancien bloc tout en dessinant la flèche huit pixels plus à droite.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="scroll-one-block-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/scroll-one-block-mo5.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/scroll-one-block-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="1024" aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Le fond diagonal est déjà dessiné en mémoire de forme.
+    LDX  #$0F14       ; Ligne du haut du bloc (20, 12).
+    BSR  frame       ; Dessiner la flèche au départ.
+    LEAX 1,X         ; Avancer d’un bloc (huit pixels) vers la droite.
+    BSR  frame       ; Rétablir l’ancien bloc et dessiner le nouveau.
+    RTS
+
+frame:
+    LDU  #sprite      ; Réutiliser les mêmes huit octets du sprite.
+    LDB  #8
+row:
+    LDA  -16,X       ; Lire le motif dans un bloc intact.
+restore_row:
+    STA  -1,X        ; Rétablir le bloc juste à gauche.
+    LDA  ,U+
+    ORA  ,X          ; Conserver le motif à la destination.
+draw_row:
+    STA  ,X
+    LEAX 40,X        ; Ligne d’écran suivante du bloc courant.
+    DECB
+    BNE  row
+    LEAX -320,X      ; Remonter de huit lignes d’écran.
+frame_done:
+    RTS
+
+sprite:
+    FCB  %00010000
+    FCB  %00011000
+    FCB  %00011100
+    FCB  %11111110
+    FCB  %11111110
+    FCB  %00011100
+    FCB  %00011000
+    FCB  %00010000</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A, ligne de pixels courante">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulateur B, nombre de lignes restantes">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X, adresse de la ligne d’écran courante">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U, adresse du prochain octet du sprite">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu de la mémoire de forme</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-preview-write-interval="250" data-frame-step="8" data-show-offset="true">Aucune image pour l’instant</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-background="diagonal" data-blocks="2" data-preview-address="0x0F14" width="320" height="200" role="img" aria-label="Écran du Thomson MO5 avec les deux blocs du zoom encadrés">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Deux blocs adjacents de 8 pixels sur 8 traversés par des diagonales"></div>
+                <figcaption><span>Départ</span><span>Arrivée</span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Bloc gauche (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Exécuter affiche un octet à la fois. Pendant le déplacement, chaque ligne est rétablie à gauche, puis redessinée à droite.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Déplacement du sprite</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-instructions="LDA -16,X|STA -1,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Rétablir le bloc précédent</strong><span>Lisez le motif diagonal dans une colonne intacte de la même ligne d’écran. Copiez-le dans l’octet juste à gauche de l’adresse X.</span></span>
+              <code>LDA / STA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LDU LDB ORA DECB BNE" data-instructions="LDA ,U+|STA ,X|LEAX 40,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Redessiner la même flèche</strong><span>Appliquez un OU entre chaque ligne du sprite et le fond à l’adresse <code>,X</code>. Ajoutez 40 à X pour atteindre la même colonne sur la ligne d’écran suivante.</span></span>
+              <code>ORA / DECB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="BSR RTS" data-instructions="LEAX -320,X|LEAX 1,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Avancer d’un bloc</strong><span>Avant de se terminer, <code>frame</code> recule X de 320 octets pour revenir en haut du bloc. Après le premier appel, ajoutez 1 à X et appelez de nouveau <code>frame</code> pour déplacer la flèche de huit pixels vers la droite.</span></span>
+              <code>BSR / LEAX</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">La première image dessine la flèche dans le bloc 20. La seconde la déplace dans le bloc 21.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Mémoire vidéo du MO5</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

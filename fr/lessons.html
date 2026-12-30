@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Parcourez les leçons interactives de MC6809E sur Thomson MO5, de la première boucle aux sprites et aux graphismes en couleur.">
+  <title>Leçons · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html" aria-current="page">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../lessons.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell lessons-page">
+    <header class="page-intro">
+      <h1>Leçons</h1>
+      <p>Programmez le Thomson MO5 en assembleur MC6809E, de votre première boucle au dessin et au déplacement de sprites en couleur.</p>
+    </header>
+
+    <ol class="lesson-list" role="list">
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/count.png" width="96" height="56" alt="Ligne de pixels correspondant au nombre 10, avec deux bits à 1">
+        <div>
+          <p class="lesson-card-number">Leçon 01</p>
+          <h2><a href="index.html">Compter jusqu’à 10</a></h2>
+          <p class="lesson-card-description">Écrivez dix nombres à l’adresse <code>$0F14</code> en mémoire de forme. Le moniteur suit chaque écriture et affiche le motif de huit pixels correspondant.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/sprite.png" width="96" height="56" alt="Flèche de huit pixels de large pointant à droite">
+        <div>
+          <p class="lesson-card-number">Leçon 02</p>
+          <h2><a href="sprite.html">Dessiner un sprite 8×8</a></h2>
+          <p class="lesson-card-description">Copiez huit octets binaires en mémoire de forme avec une routine de neuf instructions. L’écran et le zoom se mettent à jour à chaque ligne écrite.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/screen-fill.png" width="96" height="56" loading="lazy" alt="Diagonales régulièrement espacées">
+        <div>
+          <p class="lesson-card-number">Leçon 03</p>
+          <h2><a href="screen-fill.html">Remplir l’écran avec un motif</a></h2>
+          <p class="lesson-card-description">Répétez un motif de huit lignes sur les 8 000 octets visibles de la mémoire de forme. Observez les diagonales remplir l’écran.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/sprite-or.png" width="96" height="56" loading="lazy" alt="Flèche sur un motif diagonal">
+        <div>
+          <p class="lesson-card-number">Leçon 04</p>
+          <h2><a href="sprite-or.html">Superposer un sprite avec OU</a></h2>
+          <p class="lesson-card-description">Utilisez <code>ORA ,X</code> pour dessiner sur les diagonales sans éteindre leurs pixels. Le moniteur affiche les deux octets et le résultat du OU. Essayez <code>EORA ,X</code> pour voir l’effet du OU exclusif sur la superposition.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/scroll-one-block.png" width="96" height="56" loading="lazy" alt="Flèche à côté du bloc où le motif diagonal a été rétabli">
+        <div>
+          <p class="lesson-card-number">Leçon 05</p>
+          <h2><a href="scroll-one-block.html">Déplacer un sprite d’un bloc</a></h2>
+          <p class="lesson-card-description">Déplacez la flèche d’un bloc vers la droite. Le zoom montre le motif diagonal rétabli à gauche et la flèche redessinée à droite.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/sprite-scroll.png" width="96" height="56" loading="lazy" alt="Flèche décalée à cheval sur deux blocs d’écran adjacents">
+        <div>
+          <p class="lesson-card-number">Leçon 06</p>
+          <h2><a href="sprite-scroll.html">Déplacer un sprite d’un pixel</a></h2>
+          <p class="lesson-card-description">Dessinez neuf versions prédécalées de la flèche sur deux blocs d’écran adjacents. Chaque image occupe 16 octets en mémoire. Exécuter enchaîne les images, tandis que Pas à pas avance d’une instruction.</p>
+        </div>
+        <div class="lesson-alternative">
+          <h3><a href="sprite-scroll-carry.html">Déplacer un sprite avec la retenue</a></h3>
+          <p class="lesson-card-description">Produisez les mêmes neuf images à partir d’un sprite de huit octets. <code>LSRA</code> décale chaque ligne et <code>RORB</code> transmet le bit sortant au second bloc d’écran.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/scroll-ten-blocks.png" width="96" height="56" loading="lazy" alt="Flèche à cheval sur deux blocs au-dessus des diagonales">
+        <div>
+          <p class="lesson-card-number">Leçon 07</p>
+          <h2><a href="scroll-ten-blocks.html">Déplacer un sprite sur 10 blocs</a></h2>
+          <p class="lesson-card-description">Remplissez la mémoire de forme et déplacez la flèche de 80 pixels vers la droite. Rétablissez le motif derrière elle et dessinez chaque image avec un OU.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/add-color.png" width="96" height="56" loading="lazy" alt="Diagonales avec plusieurs couleurs de premier plan et de fond">
+        <div>
+          <p class="lesson-card-number">Leçon 08</p>
+          <h2><a href="add-color.html">Ajouter des couleurs</a></h2>
+          <p class="lesson-card-description">Dessinez le motif diagonal avec dix paires de couleurs de premier plan et de fond issues de la mémoire de couleur.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/scroll-in-color.png" width="96" height="56" loading="lazy" alt="Flèche encadrée sur un motif diagonal multicolore">
+        <div>
+          <p class="lesson-card-number">Leçon 09</p>
+          <h2><a href="scroll-in-color.html">Déplacer un sprite sur des blocs colorés</a></h2>
+          <p class="lesson-card-description">Dessinez le même motif coloré et déplacez la flèche dessus.</p>
+        </div>
+      </li>
+      <li class="panel lesson-card">
+        <img src="../assets/lesson-previews/moving-colors.png" width="96" height="56" loading="lazy" alt="Flèche bleue, blanche et rouge sur fond noir">
+        <div>
+          <p class="lesson-card-number">Leçon 10</p>
+          <h2><a href="moving-colors.html">Déplacer un sprite multicolore</a></h2>
+          <p class="lesson-card-description">Déplacez une flèche bleue, blanche et rouge sur un écran noir aux couleurs prédéfinies, puis mettez à jour les octets de couleur à chaque pas vers le bas.</p>
+        </div>
+      </li>
+    </ol>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Set ten foreground and background pairs in Thomson MO5 color RAM and draw a diagonal pattern with MC6809E assembly.">
+  <title>Add colors · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson color-background-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/add-color.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="scroll-ten-blocks.html"><span aria-hidden="true">←</span> Move a sprite through 10 blocks</a>
+        <a class="reference-link" href="scroll-in-color.html">Move a sprite through colors <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 08</span><span>Color RAM</span></p>
+        <h1 id="lesson-title">Add <span>colors</span></h1>
+        <p class="lesson-intro">Draw a diagonal pattern and give ten neighboring 8×8 blocks their own foreground and background colors.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="add-color-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/add-color-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/add-color-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="55000" data-run-batch="55000" data-highlight-first-execution aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Select color RAM and fill the screen with gray on black.
+    LDA  $A7C0
+    ANDA #$FE         ; Clear bit 0 to select color RAM.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #$80         ; Foreground 8 (gray), background 0 (black).
+color_screen:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  color_screen
+
+; Give blocks 21 through 30 their own foreground and background.
+    LDX  #$0F15       ; Top-left address of block (21, 12).
+    LDU  #track_colors
+color_block:
+    LDA  ,U+          ; High nibble = foreground, low nibble = background.
+    LDB  #8
+color_row:
+    STA  ,X
+    LEAX 40,X         ; Same block column, next scanline.
+    DECB
+    BNE  color_row
+    LEAX -319,X       ; Back up eight rows and advance one block.
+    CMPU #track_colors_end
+    BNE  color_block
+
+; Select shape RAM at the same addresses to draw the pattern.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+
+; Fill visible shape RAM with the repeating diagonal tile.
+    LDU  #$0000
+bg_tile:
+    LDX  #background
+    LDA  ,X+
+bg_row:
+    LDB  #40
+bg_column:
+    STA  ,U+
+    DECB
+    BNE  bg_column
+    LDA  ,X+
+    BNE  bg_row      ; Zero marks the end of the tile
+    CMPU #$1F40      ; First byte past visible shape RAM
+    BNE  bg_tile
+
+    RTS
+
+; One packed color byte for each block, from left to right.
+track_colors:
+    FCB  $74,$B1,$06,$F4,$A5,$D0,$35,$49,$E1,$0F
+track_colors_end:
+
+background:
+    FCB  %10000000,%01000000,%00100000,%00010000
+    FCB  %00001000,%00000100,%00000010,%00000001
+    FCB  0</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, a color or pattern byte">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulator B, the active loop counter">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X points to the color block or pattern data">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U points to the color table or screen address">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>MO5 color preview</h3></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-banked-video="true" data-blocks="2" data-preview-address="0x0F15" width="320" height="200" role="img" aria-label="Thomson MO5 screen with the first two colored blocks outlined">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Blank 16 by 8 pixel preview"></div>
+                <figcaption><span>Block 21 · <code data-color-byte="0" title="Color byte for the top scanline">—</code></span><span>Block 22 · <code data-color-byte="1" title="Color byte for the top scanline">—</code></span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Left block (21, 12) · Pixel (168, 96) · <code>$0F15</code></p>
+            <p class="trace-detail" id="trace-detail">Run highlights each instruction on its first execution as it sets the colors and draws the pattern.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <p class="instruction-count" id="instruction-count">0 instructions</p>
+          <details class="experiment">
+            <summary>Swap the first block’s colors</summary>
+            <p>Change <code>$74</code> to <code>$47</code> in <code>track_colors</code> and press Run. Block 21 switches from white on blue to blue on white.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Colors Work</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="ANDA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Select color RAM</strong><span>Clear bit 0 of <code>$A7C0</code> to write color bytes. In <code>$74</code>, the high nibble sets the foreground to white and the low nibble sets the background to blue.</span></span>
+              <code>ANDA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="FCB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Preset ten blocks</strong><span>Read one color byte per block from <code>track_colors</code>. Write it to all eight scanlines in that block, then advance one column.</span></span>
+              <code>FCB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="ORA STA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Draw the diagonal pattern</strong><span>Set bit 0 of <code>$A7C0</code> to write shape bytes. A 1 bit draws the foreground color and a 0 bit draws the background color at the same address.</span></span>
+              <code>ORA / STA</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">The zoom shows blocks 21 and 22 with their color bytes.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Le%20Manuel%20Technique%20du%20MO5%20%28Oury%20-%20Cedic%20Nathan%201985%29.pdf#page=21">MO5 color palette</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Apprenez à programmer le MC6809E du Thomson MO5, une instruction à la fois.">
+  <title>Compter jusqu’à 10 · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="count-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="./index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../index.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="sprite.html">Dessiner un sprite <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 01</span><span>Déroulement du programme</span></p>
+        <h1 id="lesson-title">Compter jusqu’à <span>10</span></h1>
+        <p class="lesson-intro">Écrivez votre première boucle en assembleur MC6809E et voyez comment chaque nombre s’affiche sur huit pixels à l’écran du Thomson MO5.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="count-pixels-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/count-pixels.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/count-pixels-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>8 bits · 1 MHz</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+    LDA  #1      ; Commencer à 1
+loop:
+    STA  $0F14   ; Dessiner A sur huit pixels en mémoire de forme
+    INCA         ; Ajouter 1 à A
+    CMPA #11     ; Tester la limite
+    BNE  loop    ; Recommencer si Z=0
+    RTS          ; Revenir de la routine</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A">A</dt><dd id="register-a" data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Indicateur de zéro">Z</dt><dd id="register-z" data-register="z">—</dd></div>
+            <div><dt title="Compteur ordinal, adresse de la prochaine instruction">PC</dt><dd id="register-pc" data-register="pc" data-hex="4">$2200</dd></div>
+            <div><dt>Instructions</dt><dd id="instructions" data-register="count">0</dd></div>
+          </dl>
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu de la mémoire de forme</h3></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-rows="1" width="320" height="200" role="img" aria-label="Écran du MO5 avec la ligne de pixels encadrée">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Ligne de huit pixels éteints"></div>
+                <figcaption>Bits <code id="sprite-byte">00000000</code></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Pixel (160, 96) · <code>$0F14</code></p>
+          </div>
+          <div class="trace">
+            <div class="trace-heading"><h3>Écritures à l’adresse <code>$0F14</code></h3><span id="write-count">0 valeur</span></div>
+            <ol class="trace-values" id="trace-values" data-address="0x0f14" aria-label="Valeurs décimales écrites à l’adresse $0F14"></ol>
+            <p class="trace-detail" id="trace-detail">Cliquez sur Exécuter ou Pas à pas pour commencer.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>Modifier la limite de la boucle</summary>
+            <p>Remplacez <code>#11</code> par <code>#6</code> dans le code, puis cliquez sur Exécuter. Quelle est la dernière valeur écrite ?</p>
+          </details>
+          <details class="experiment">
+            <summary>Temporisation sur le MO5</summary>
+            <p>La boucle de comptage prend 12 cycles processeur par valeur. Le code complet ajoute une pause de 393 ms après chaque écriture pour rendre les changements de pixels visibles.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Fonctionnement de la boucle</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="LDA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Initialiser le compteur</strong><span>Chargez 1 dans l’accumulateur A.</span></span>
+              <code>LDA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="STA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Dessiner le nombre courant</strong><span>Écrivez A à l’adresse <code>$0F14</code> en mémoire de forme. Chaque bit à 1 allume un pixel de la ligne.</span></span>
+              <code>STA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="INCA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Passer au nombre suivant</strong><span>Incrémentez A de 1.</span></span>
+              <code>INCA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="CMPA BNE RTS" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Reboucler ou revenir</strong><span>À 11, CMPA met l’indicateur de zéro (Z) à 1 et la routine se termine. Sinon, BNE revient à <code>loop</code>.</span></span>
+              <code>CMPA / BNE / RTS</code>
+            </button>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Référence des instructions du MC6809E et guide de la mémoire vidéo, des registres, des modes d’adressage et du code sur cassette K7 du Thomson MO5.">
+  <title>Référence · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../reference.js" defer></script>
+</head>
+<body id="reference-top">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html" aria-current="page">Référence</a>
+        <a class="reference-link language-link" href="../reference.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell reference-page">
+    <header class="page-intro">
+      <h1><span>Référence</span> MC6809E</h1>
+      <p>Retrouvez les instructions des leçons et découvrez comment les combiner sur le Thomson MO5.</p>
+      <nav aria-label="Sur cette page">
+        <a class="reference-link" href="#concepts">Notions de base</a>
+        <a class="reference-link" href="#k7-boilerplate">Structure des programmes K7</a>
+        <a class="reference-link" href="#mnemonics">Mnémoniques et directives</a>
+      </nav>
+    </header>
+
+    <section class="reference-section" id="concepts" aria-labelledby="concepts-title">
+      <h2 id="concepts-title">Notions de base</h2>
+      <div class="reference-concepts">
+        <article class="panel reference-concept" aria-labelledby="video-memory">
+          <h3 id="video-memory">Mémoire vidéo du MO5</h3>
+          <p>L’écran mesure 320 × 200 pixels. Chaque ligne occupe 40 octets. Un octet de forme correspond à huit pixels horizontaux, avec le bit 7 à gauche.</p>
+          <div class="memory-example">
+            <div class="memory-fields">
+              <label>Colonne d’octets <input id="memory-column" type="number" min="0" max="39" value="20"></label>
+              <label>Ligne d’écran <input id="memory-row" type="number" min="0" max="199" value="96"></label>
+            </div>
+            <output class="memory-address" id="memory-address" for="memory-column memory-row" aria-live="polite">
+              <code id="memory-offset">$0F14</code><span id="memory-position">Pixels 160 à 167 sur la ligne 96</span>
+            </output>
+            <div class="memory-bits" id="memory-bits" role="group" aria-label="Inverser les bits de l’octet de forme de gauche à droite">
+              <button type="button" aria-label="Bit 7" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 6" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 5" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 4" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 3" aria-pressed="false">0</button>
+              <button type="button" aria-label="Bit 2" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 1" aria-pressed="true">1</button>
+              <button type="button" aria-label="Bit 0" aria-pressed="false">0</button>
+            </div>
+            <output class="memory-value" id="memory-value" aria-live="polite">%00010110 · $16</output>
+          </div>
+          <dl class="reference-facts">
+            <div><dt>Calculer l’adresse</dt><dd><code>40 × ligne + colonne d’octets</code>. Ajoutez 1 pour avancer de huit pixels vers la droite ou 40 pour descendre d’une ligne.</dd></div>
+            <div><dt>Forme et couleur</dt><dd>Les deux plans utilisent <code>$0000–$1FFF</code>. Le bit 0 de <code>$A7C0</code> sélectionne la mémoire de forme (1) ou la mémoire de couleur (0). Le dernier octet visible est à l’adresse <code>$1F3F</code>.</dd></div>
+            <div><dt>Choisir les couleurs</dt><dd>Les quatre bits de poids fort définissent la couleur des pixels à 1, et les quatre bits de poids faible celle des pixels à 0. Les démonstrations K7 utilisent <code>$70</code> pour le blanc sur noir.</dd></div>
+          </dl>
+          <p class="reference-sources"><a href="https://retronik.silicium.org/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Organisation de l’écran du MO5</a> · <a href="https://retronik.silicium.org/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=123">Sélection du plan vidéo</a></p>
+        </article>
+
+        <article class="panel reference-concept" aria-labelledby="registers-title">
+          <h3 id="registers-title">Registres et indicateurs</h3>
+          <dl class="reference-pairs">
+            <div><dt><code>A, B</code></dt><dd>Accumulateurs de 8 bits. A contient une ligne de pixels ou un compteur. B compte les lignes ou contient l’octet droit pendant le décalage d’un sprite.</dd></div>
+            <div><dt><code>D</code></dt><dd>A et B forment un registre de 16 bits, A contenant l’octet de poids fort.</dd></div>
+            <div><dt><code>X, U</code></dt><dd>Registres de 16 bits utilisés comme pointeurs. Une boucle de dessin utilise X pour l’adresse d’écran et U pour le prochain octet du sprite.</dd></div>
+            <div><dt><code>S, PC</code></dt><dd>S pointe vers la pile système et PC vers la prochaine instruction. L’appel d’une sous-routine place l’adresse de retour sur la pile pointée par S.</dd></div>
+            <div><dt><code>DP</code></dt><dd>Sur la machine, ce registre contient l’octet de poids fort de l’adresse en mode page directe.</dd></div>
+            <div><dt><code>Z</code></dt><dd>Indicateur de zéro du registre CC. Une comparaison met Z à 1 si les opérandes sont égaux. <code>BEQ</code> teste si Z vaut 1 et <code>BNE</code> s’il vaut 0.</dd></div>
+            <div><dt><code>C</code></dt><dd>Indicateur de retenue du registre CC. <code>LSRA</code> envoie le bit de poids faible de A dans C. <code>RORB</code> place C dans le bit de poids fort de B.</dd></div>
+          </dl>
+          <p class="reference-sources"><a href="sprite-scroll-carry.html">Essayer la leçon sur la retenue</a> · <a href="https://www.maddes.net/m6809pm/sections.htm">Guide Motorola des registres</a></p>
+        </article>
+
+        <article class="panel reference-concept" aria-labelledby="addressing-title">
+          <h3 id="addressing-title">Modes d’adressage</h3>
+          <dl class="reference-facts">
+            <div><dt>Immédiat <code>LDA #8</code></dt><dd>L’instruction contient la valeur 8. <code>LDU #sprite</code> charge l’adresse de l’étiquette.</dd></div>
+            <div><dt>Étendu <code>STA $0F14</code></dt><dd>L’instruction donne l’adresse mémoire complète sur 16 bits.</dd></div>
+            <div><dt>Indexé <code>STA 1,X</code></dt><dd>L’adresse est calculée à partir d’un registre. <code>,X</code> utilise directement X. <code>,U+</code> utilise U, puis l’avance d’un octet.</dd></div>
+            <div><dt>Relatif <code>BNE loop</code></dt><dd>L’assembleur encode un déplacement signé jusqu’à l’étiquette, à partir de l’instruction qui suit le branchement.</dd></div>
+            <div><dt>Inhérent <code>INCA</code></dt><dd>L’instruction désigne déjà A et ne prend aucun opérande.</dd></div>
+            <div><dt>Page directe <code>LDA &lt;$14</code></dt><dd>Un assembleur pour la machine peut encoder seulement l’octet de poids faible. Avec DP réglé sur <code>$20</code>, cette instruction lit à l’adresse <code>$2014</code>.</dd></div>
+          </dl>
+          <p>Les écritures <code>16</code>, <code>$10</code> et <code>%00010000</code> représentent la même valeur en décimal, en hexadécimal et en binaire.</p>
+          <p class="reference-sources"><a href="https://www.maddes.net/m6809pm/appendix_f.htm">Tableaux d’adressage Motorola</a></p>
+        </article>
+      </div>
+      <p class="reference-note">Le navigateur simule la mémoire de forme et les indicateurs Z et C, et charge chaque leçon à l’adresse <code>$2200</code>. Les <a href="add-color.html">leçons en couleur</a> simulent aussi la mémoire de couleur et la sélection du plan vidéo.</p>
+    </section>
+
+    <section class="reference-section" id="k7-boilerplate" aria-labelledby="k7-title">
+      <h2 id="k7-title">Structure des programmes sur cassette K7</h2>
+      <p class="reference-note">Les versions K7 comprennent du code pour préparer le MO5, temporiser le dessin et revenir au BASIC. Après avoir monté la cassette, saisissez <code>LOADM"",,R</code> dans le BASIC du MO5 pour charger et exécuter le programme. Ces extraits viennent de la leçon <a href="index.html">Compter jusqu’à 10</a>.</p>
+      <div class="reference-concepts">
+        <article class="panel reference-concept" aria-labelledby="k7-setup-title">
+          <h3 id="k7-setup-title">Avant la leçon · Initialisation</h3>
+          <p>Sauvegardez sur la pile le registre <code>X</code> du BASIC et la valeur d’origine de <code>$A7C0</code>. Mettez le bit 0 à zéro pour sélectionner la mémoire de couleur, réglez les huit pixels à l’adresse <code>$0F14</code> en blanc sur noir, puis mettez le bit 0 à 1 pour dessiner en mémoire de forme.</p>
+          <pre><code>VIDEO_PORT  EQU $A7C0
+SCREEN_BYTE EQU $0F14
+
+    ORG  $6000
+start:
+    PSHS X
+    LDA  VIDEO_PORT
+    PSHS A
+    ANDA #$FE
+    STA  VIDEO_PORT
+    LDA  #$70
+    STA  SCREEN_BYTE
+    LDA  VIDEO_PORT
+    ORA  #1
+    STA  VIDEO_PORT</code></pre>
+          <p>Sans cette initialisation, une écriture à l’adresse <code>$0F14</code> utilise le plan laissé actif par le BASIC. Certaines leçons sur les sprites effacent aussi la mémoire de forme ou dessinent le fond diagonal avant la routine principale.</p>
+        </article>
+        <article class="panel reference-concept" aria-labelledby="k7-delay-title">
+          <h3 id="k7-delay-title">Pendant la leçon · Temporisation</h3>
+          <p>Après chaque écriture de pixels, chargez <code>X</code> avec <code>$C000</code>, puis décrémentez-le jusqu’à zéro. <code>LEAX</code> met Z à 1 lorsque X atteint zéro, ce qui permet à <code>BNE</code> de boucler tant que le délai n’est pas écoulé. Le nombre courant reste dans <code>A</code>.</p>
+          <pre><code>    LDX  #$C000
+wait:
+    LEAX -1,X
+    BNE  wait</code></pre>
+          <p><code>LDX</code> prend 3 cycles. Chacune des 49 152 itérations en prend 8, soit 393 219 cycles au total, environ 393 ms à 1 MHz.</p>
+          <p>Sans temporisation, les dix écritures prennent environ 0,13 ms et seul le dernier motif reste visible. Le navigateur utilise sa propre temporisation.</p>
+        </article>
+        <article class="panel reference-concept" aria-labelledby="k7-cleanup-title">
+          <h3 id="k7-cleanup-title">Après la leçon · Retour au BASIC</h3>
+          <p>Récupérez dans <code>A</code> la valeur sauvegardée du port et réécrivez-la à l’adresse <code>$A7C0</code>. Ensuite, <code>PULS X,PC</code> restaure le registre <code>X</code> du BASIC et charge l’adresse de retour dans <code>PC</code>.</p>
+          <pre><code>    PULS A
+    STA  VIDEO_PORT
+    PULS X,PC
+
+    END  start</code></pre>
+          <p>La restauration du port resélectionne le plan vidéo qu’utilisait le BASIC. Les pixels et les couleurs écrits par la leçon restent en mémoire vidéo.</p>
+        </article>
+      </div>
+      <p class="reference-note"><a href="../examples/count-pixels.asm">Source complète de Compter jusqu’à 10</a> · <a href="https://www.maddes.net/m6809pm/appendix_d.htm">Temps d’exécution des instructions du MC6809E</a></p>
+    </section>
+
+    <section class="reference-section" id="mnemonics" aria-labelledby="mnemonics-title">
+      <div class="mnemonic-header">
+        <h2 id="mnemonics-title">Mnémoniques et directives</h2>
+        <div id="mnemonic-search" hidden>
+          <label for="mnemonic-query">Rechercher une instruction</label>
+          <input id="mnemonic-query" type="search" placeholder="p. ex. LDA ou retenue" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="reference-search-result" id="mnemonic-result" role="status"></p>
+
+      <section class="mnemonic-group" aria-labelledby="load-store-title">
+        <h3 id="load-store-title">Charger, stocker et déplacer les pointeurs</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-lda">
+            <h4><code>LDA</code> <span>Charger l’accumulateur A</span></h4>
+            <p>Placez une valeur de 8 bits dans A et mettez Z à 1 si elle vaut zéro. Utilisez <code>LDA #1</code> pour une valeur littérale, <code>LDA $0F14</code> pour lire un octet d’écran ou la post-incrémentation pour lire un sprite en mémoire.</p>
+            <pre><code>LDA ,U+         ; Lire à l’adresse U, puis avancer U de 1</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldb">
+            <h4><code>LDB</code> <span>Charger l’accumulateur B</span></h4>
+            <p>Placez une valeur de 8 bits dans B et mettez Z à 1 si elle vaut zéro. Dans la leçon sur le remplissage, B compte les 40 octets d’une ligne d’écran. Dans la leçon sur la retenue, B part de zéro et reçoit les bits de A.</p>
+            <pre><code>LDB #40         ; Commencer une ligne d’écran</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldx">
+            <h4><code>LDX</code> <span>Charger le registre d’index X</span></h4>
+            <p>Placez une valeur de 16 bits dans X et mettez Z à 1 si elle vaut zéro. Utilisez une adresse immédiate pour fixer le pointeur de destination. L’écriture indexée qui suit se fait à l’adresse contenue dans X.</p>
+            <pre><code>LDX #$0F14      ; Faire pointer X vers la première ligne du sprite
+STA ,X</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ldu">
+            <h4><code>LDU</code> <span>Charger le registre U</span></h4>
+            <p>Placez une valeur de 16 bits dans U et mettez Z à 1 si elle vaut zéro. Préfixée par <code>#</code>, une étiquette donne l’adresse du sprite et permet à U de parcourir ses octets indépendamment de X.</p>
+            <pre><code>LDU #sprite     ; Faire pointer U vers la table du sprite
+LDA ,U+</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-sta">
+            <h4><code>STA</code> <span>Stocker l’accumulateur A</span></h4>
+            <p>Écrivez A en mémoire. Z vaut 1 si l’octet écrit vaut zéro. En mémoire de forme, cet octet représente huit pixels. Utilisez <code>,X</code> pour le bloc gauche ou <code>1,X</code> pour son voisin.</p>
+            <pre><code>STA $0F14       ; Écrire A à une adresse d’écran fixe</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-stb">
+            <h4><code>STB</code> <span>Stocker l’accumulateur B</span></h4>
+            <p>Écrivez B en mémoire. Z vaut 1 si l’octet vaut zéro. Après un décalage via la retenue, B contient les pixels à écrire dans l’octet d’écran voisin de celui de A.</p>
+            <pre><code>STA ,X          ; Écrire la moitié gauche à partir de A
+STB 1,X         ; Écrire la moitié droite à partir de B</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-leax">
+            <h4><code>LEAX</code> <span>Charger une adresse effective dans X</span></h4>
+            <p>Calculez une adresse à partir d’un opérande indexé, puis placez l’adresse elle-même dans X. Z vaut 1 si le résultat est nul. Utilisez <code>LEAX -320,X</code> pour remonter de huit lignes d’écran sur le MO5.</p>
+            <pre><code>LEAX 40,X       ; X = X + 40, descendre d’une ligne d’écran</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-leau">
+            <h4><code>LEAU</code> <span>Charger une adresse effective dans U</span></h4>
+            <p>Calculez une adresse à partir d’un opérande indexé et placez-la dans U. Vous pouvez ainsi repositionner le pointeur d’une table tout en conservant les indicateurs pour l’instruction suivante.</p>
+            <pre><code>LEAU -16,U      ; Reculer d’une image de 16 octets</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="count-test-title">
+        <h3 id="count-test-title">Compter, comparer et tester</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-inca">
+            <h4><code>INCA</code> <span>Incrémenter A</span></h4>
+            <p>Ajoutez 1 à A. Le résultat sur 8 bits repasse de <code>$FF</code> à <code>$00</code> et met à jour Z. Dans Compter jusqu’à 10, la comparaison suit l’incrémentation pour que 10 soit dessiné avant la sortie à 11.</p>
+            <pre><code>INCA
+CMPA #11
+BNE  loop</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-decb">
+            <h4><code>DECB</code> <span>Décrémenter B</span></h4>
+            <p>Soustrayez 1 de B. Z passe à 1 lorsque le résultat vaut zéro. Chargez B avant une boucle qui écrit un nombre fixe d’octets ou de lignes. Décrémenter une valeur initiale de zéro donne <code>$FF</code>.</p>
+            <pre><code>DECB
+BNE  row        ; Répéter tant que B ne vaut pas zéro</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-dec">
+            <h4><code>DEC</code> <span>Décrémenter un octet en mémoire</span></h4>
+            <p>Soustrayez 1 d’un octet en mémoire et mettez Z à jour selon le résultat. La leçon sur la retenue garde son compteur de décalage en mémoire pour que A et B puissent contenir les pixels. La décrémentation préserve la retenue.</p>
+            <pre><code>DEC shifts_left
+BNE shift_row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-clra">
+            <h4><code>CLRA</code> <span>Mettre A à zéro</span></h4>
+            <p>Mettez A à zéro, Z à 1 et C à zéro. Le code MO5 complet utilise cette instruction avant une boucle qui écrit des octets de forme à zéro.</p>
+            <pre><code>CLRA
+STA ,U+         ; Écrire un octet d’écran à zéro</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpa">
+            <h4><code>CMPA</code> <span>Comparer A</span></h4>
+            <p>Mettez les indicateurs à jour d’après la soustraction temporaire de l’opérande à A. Z indique l’égalité. C signale un emprunt, donc une valeur de A inférieure à l’opérande en non signé.</p>
+            <pre><code>CMPA #9
+BEQ  done       ; Terminer quand le décalage atteint 9</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpx">
+            <h4><code>CMPX</code> <span>Comparer X</span></h4>
+            <p>Comparez le registre X sur 16 bits à une adresse ou à une valeur. Z vaut 1 si elles sont égales. Dans la leçon 07, le sprite s’arrête lorsque X atteint le bloc 30 à l’adresse <code>$0F1E</code>.</p>
+            <pre><code>CMPX #$0F1E
+BNE  next_shift</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-cmpu">
+            <h4><code>CMPU</code> <span>Comparer U</span></h4>
+            <p>Comparez le registre U sur 16 bits à une adresse ou à une valeur. Une étiquette placée juste après une table permet de savoir quand tous les octets ont été lus. Une boucle de remplissage peut tester la première adresse au-delà de la mémoire d’écran visible.</p>
+            <pre><code>CMPU #sprite_end
+BNE  row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-tst">
+            <h4><code>TST</code> <span>Tester un octet en mémoire</span></h4>
+            <p>Lisez un octet en mémoire. Z vaut 1 si cet octet est nul. La leçon sur la retenue teste ainsi son compteur de décalage alors que A contient déjà la ligne du sprite et B son deuxième octet.</p>
+            <pre><code>TST shifts_left
+BEQ draw_row    ; Dessiner directement pour un décalage nul</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="bits-title">
+        <h3 id="bits-title">Combiner, décaler et faire tourner les bits</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-anda">
+            <h4><code>ANDA</code> <span>Appliquer un ET bit à bit dans A</span></h4>
+            <p>Un bit du résultat vaut 1 seulement si les deux bits en entrée valent 1. Sur le MO5, le masque <code>$FE</code> remet à zéro le seul bit 0 du port vidéo pour sélectionner la mémoire de couleur.</p>
+            <pre><code>LDA  $A7C0
+ANDA #$FE
+STA  $A7C0</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-ora">
+            <h4><code>ORA</code> <span>Appliquer un OU bit à bit dans A</span></h4>
+            <p>Un bit du résultat vaut 1 si l’un des bits en entrée vaut 1. Si A contient la ligne du sprite et X pointe vers l’octet du fond, le OU préserve les pixels du fond et ajoute les pixels allumés du sprite.</p>
+            <pre><code>ORA ,X
+STA ,X          ; Écrire la ligne combinée</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-eora">
+            <h4><code>EORA</code> <span>Appliquer un OU exclusif dans A</span></h4>
+            <p>Un bit du résultat vaut 1 si les deux bits en entrée diffèrent. S’ils valent tous deux 1, le résultat vaut 0. Appliquer deux fois le même masque rétablit l’octet d’origine. Essayez le remplacement dans la leçon sur la superposition et observez les pixels communs s’éteindre.</p>
+            <pre><code>EORA ,X         ; Appliquer un OU exclusif entre le sprite et le fond
+STA  ,X</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-lsra">
+            <h4><code>LSRA</code> <span>Décaler A logiquement vers la droite</span></h4>
+            <p>Décalez A d’un bit vers la droite. Le bit de poids fort reçoit 0, et le bit de poids faible sortant passe dans C. Par exemple, <code>$81</code> devient <code>$40</code> avec une retenue de 1.</p>
+            <pre><code>LSRA            ; Faire passer le pixel sortant de A dans la retenue
+RORB            ; Récupérer ce pixel dans B</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-rorb">
+            <h4><code>RORB</code> <span>Faire tourner B vers la droite via la retenue</span></h4>
+            <p>Décalez B vers la droite, placez l’ancienne retenue dans le bit 7 et faites passer l’ancien bit 0 de B dans la retenue. Associez cette instruction à <code>LSRA</code> pour décaler les 16 pixels de A et B comme une seule ligne.</p>
+            <pre><code>LDB #0          ; Commencer avec l’octet droit à zéro
+LSRA
+RORB</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="flow-title">
+        <h3 id="flow-title">Brancher, appeler et revenir</h3>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-beq">
+            <h4><code>BEQ</code> <span>Brancher si égal</span></h4>
+            <p>Sautez à une étiquette proche si Z vaut 1. Après <code>CMPA</code>, cela signifie que les valeurs étaient égales. Après <code>TST</code>, cela signifie que l’octet testé valait zéro.</p>
+            <pre><code>TST shifts_left
+BEQ draw_row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bne">
+            <h4><code>BNE</code> <span>Brancher si différent</span></h4>
+            <p>Sautez si Z vaut 0. Après <code>DECB</code>, cela veut dire que le compteur n’a pas atteint zéro. Placez le branchement après l’instruction qui met à jour l’indicateur voulu.</p>
+            <pre><code>DECB
+BNE  row</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bra">
+            <h4><code>BRA</code> <span>Brancher sans condition</span></h4>
+            <p>Sautez systématiquement à une étiquette proche. Le déplacement court va de −128 à +127 octets par rapport à l’instruction suivante. Ici, il ramène au début de la boucle de dessin.</p>
+            <pre><code>STA shift_count
+BRA frame</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-bsr">
+            <h4><code>BSR</code> <span>Brancher vers une sous-routine</span></h4>
+            <p>Placez l’adresse de l’instruction suivante sur la pile et branchez vers une routine proche. Le programme MO5 complet utilise <code>BSR</code> pour lancer la leçon une fois la mémoire vidéo prête.</p>
+            <pre><code>BSR lesson_code ; L’exécution reprend ici après RTS</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-jsr">
+            <h4><code>JSR</code> <span>Appeler une sous-routine</span></h4>
+            <p>Sauvegardez l’adresse de retour sur la pile et appelez une routine à une adresse mémoire. Le code complet utilise une adresse absolue pour la temporisation sur le MO5, ce qui permet de la placer au-delà de la portée d’un branchement court.</p>
+            <pre><code>JSR pause_hardware</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-rts">
+            <h4><code>RTS</code> <span>Revenir d’une sous-routine</span></h4>
+            <p>Dépilez l’adresse de retour sauvegardée et chargez-la dans PC. Chaque <code>BSR</code> ou <code>JSR</code> nécessite un retour correspondant. Le moniteur de la leçon fournit l’adresse de retour pour le <code>RTS</code> de la routine principale.</p>
+            <pre><code>done:
+    RTS</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-pshs">
+            <h4><code>PSHS</code> <span>Empiler des registres sur la pile système</span></h4>
+            <p>Sauvegardez les registres choisis sur la pile pointée par S. Le code MO5 sauvegarde D, X et U avant le dessin pour rendre leurs valeurs d’origine à l’appelant.</p>
+            <pre><code>PSHS D,X,U      ; Sauvegarder les deux accumulateurs et les deux pointeurs</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-puls">
+            <h4><code>PULS</code> <span>Dépiler des registres de la pile système</span></h4>
+            <p>Restaurez les registres depuis la pile système en reprenant la liste des registres sauvegardés. Incluez PC pour récupérer aussi l’adresse de retour et reprendre le programme appelant.</p>
+            <pre><code>PULS D,X,U,PC   ; Restaurer les registres et revenir au BASIC</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="mnemonic-group" aria-labelledby="directives-title">
+        <h3 id="directives-title">Directives d’assemblage</h3>
+        <p>Les directives indiquent à l’assembleur comment placer le programme ou ses données. <code>ORG</code>, <code>EQU</code> et <code>END</code> figurent dans les sources complètes pour le MO5.</p>
+        <div class="mnemonic-grid">
+          <article class="panel mnemonic-entry" id="ref-fcb">
+            <h4><code>FCB</code> <span>Définir des octets</span></h4>
+            <p>Placez un ou plusieurs octets de valeur donnée dans le programme assemblé. Une étiquette de sprite marque sa première ligne, pour que <code>LDU #sprite</code> puisse y pointer. Placez les données après un retour ou un branchement qui les contourne.</p>
+            <pre><code>sprite:
+    FCB %00010000,%00011000</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-equ">
+            <h4><code>EQU</code> <span>Nommer une constante</span></h4>
+            <p>Donnez un nom symbolique à une adresse ou à une valeur. L’assembleur substitue la valeur partout où le nom apparaît, ce qui permet de définir l’adresse du port vidéo à un seul endroit.</p>
+            <pre><code>VIDEO_PORT EQU $A7C0</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-org">
+            <h4><code>ORG</code> <span>Fixer l’adresse d’origine</span></h4>
+            <p>Assignez une adresse au prochain octet produit. Les programmes complets placent leur code machine à partir de <code>$6000</code>.</p>
+            <pre><code>    ORG $6000
+start:</code></pre>
+          </article>
+          <article class="panel mnemonic-entry" id="ref-end">
+            <h4><code>END</code> <span>Terminer l’assemblage</span></h4>
+            <p>Marquez la fin du source pour l’assembleur utilisé avec le MO5. Dans le binaire MO5, l’étiquette facultative fixe l’adresse que <code>LOADM</code> appellera.</p>
+            <pre><code>END start</code></pre>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Manuel d’instructions Motorola</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_d.htm">Nombre de cycles</a>
+        <a href="#reference-top">Retour en haut</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

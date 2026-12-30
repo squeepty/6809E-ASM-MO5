@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Draw an 8×8 sprite by writing eight bytes into Thomson MO5 shape RAM.">
+  <title>Draw a Sprite · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/sprite.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="index.html"><span aria-hidden="true">←</span> Count to 10</a>
+        <a class="reference-link" href="screen-fill.html">Fill the screen <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 02</span><span>Video memory</span></p>
+        <h1 id="lesson-title">Draw an <span>8×8</span> sprite</h1>
+        <p class="lesson-intro">Write eight bytes to the Thomson MO5’s shape RAM. Each binary row in the code becomes eight pixels on screen.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="draw-sprite-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/draw-sprite-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/draw-sprite-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+    LDX  #$0F14  ; Screen block (20, 12)
+    LDU  #sprite ; Read from the sprite bytes
+    LDB  #8      ; Eight rows to draw
+draw:
+    LDA  ,U+     ; Read a row, then advance U
+    STA  ,X      ; Draw eight pixels
+    LEAX 40,X    ; Move down one scanline
+    DECB
+    BNE  draw
+    RTS
+
+sprite:
+    FCB  %00010000
+    FCB  %00011000
+    FCB  %00011100
+    FCB  %11111110
+    FCB  %11111110
+    FCB  %00011100
+    FCB  %00011000
+    FCB  %00010000</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, the current pixel row">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulator B, the number of rows remaining">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X, the address of the current screen row">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U, the address of the next sprite byte">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Shape RAM preview</h3><span id="sprite-rows">0 of 8 rows written</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" width="320" height="200" role="img" aria-label="MO5 screen with the sprite block outlined">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Blank 8 by 8 pixel block"></div>
+                <figcaption>8 × 8 zoom</figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Block (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Press Run or Step to start.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>Redraw or move the arrow</summary>
+            <p>Flip a <code>0</code> to <code>1</code> in any <code>FCB</code> row and run again. To move one block right, change <code>#$0F14</code> to <code>#$0F15</code>.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Sprite Is Drawn</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="FCB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Encode eight rows</strong><span>Each <code>FCB</code> places one byte in memory. The leftmost bit controls the leftmost pixel.</span></span>
+              <code>FCB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LDX LDU LDB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Pick the destination</strong><span>X starts at <code>96 × 40 + 20 = $0F14</code>. U points to the sprite data and B starts at 8.</span></span>
+              <code>LDX / LDU / LDB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="LDA STA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Copy one pixel row</strong><span><code>,U+</code> reads the byte and advances U. <code>,X</code> writes that byte to the screen.</span></span>
+              <code>LDA / STA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="LEAX DECB BNE RTS" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Move down and repeat</strong><span>Each scanline is 40 bytes. Add 40 to X and loop until B reaches zero.</span></span>
+              <code>LEAX / DECB / BNE</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">The browser preview starts with shape RAM selected and fixed foreground and background colors.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

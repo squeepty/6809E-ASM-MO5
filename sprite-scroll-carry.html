@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Move an 8×8 sprite one pixel at a time by shifting its rows through the MC6809E carry flag.">
+  <title>Move a sprite with carry · 6809E ASM Intro for MO5</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cpu.js" defer></script>
+  <script src="sprite.js" defer></script>
+  <script src="lesson.js" defer></script>
+</head>
+<body class="sprite-lesson scroll-lesson carry-scroll-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="6809E ASM Intro for MO5 home">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>6809E ASM Intro for MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Site navigation">
+        <a class="reference-link" href="lessons.html">Lessons</a>
+        <a class="reference-link" href="reference.html">Reference</a>
+        <a class="reference-link language-link" href="fr/sprite-scroll-carry.html" lang="fr" hreflang="fr" aria-label="Français" title="Français">FR</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Lesson navigation">
+        <a class="reference-link" href="sprite-scroll.html"><span aria-hidden="true">←</span> Move a sprite by one pixel</a>
+        <a class="reference-link" href="scroll-ten-blocks.html">Move a sprite through 10 blocks <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Lesson 06 · Alternative</span><span>Carry flag</span></p>
+        <h1 id="lesson-title">Move a sprite with <span>carry</span></h1>
+        <p class="lesson-intro">Move the same arrow across two screen blocks using a single eight-byte sprite. Shift each row through the carry flag to generate the next frame.</p>
+        <div class="lesson-downloads" role="group" aria-label="Lesson downloads">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="sprite-scroll-carry-fragment.asm" title="Download the current editor code">Code fragment</button>
+          <a class="reference-link" href="examples/sprite-scroll-carry-mo5.asm" download>Complete MO5 code</a>
+          <a class="reference-link" href="examples/sprite-scroll-carry-mo5.k7" download>K7 cassette</a>
+        </div>
+        <p class="download-hint">Mount the cassette and enter <code>LOADM"",,R</code> in MO5 BASIC.</p>
+      </div>
+      <figure class="machine">
+        <img src="assets/thomson-mo5.webp" width="896" height="410" alt="Thomson MO5 computer with its original AZERTY keyboard">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>MC6809E Assembly</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copy assembly code">Copy</button>
+            <button type="button" id="restore" disabled title="Restore the original lesson code">Restore code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="3000" data-run-batch="512" aria-label="MC6809E assembly source" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+    LDA  #0
+    STA  shift_count  ; First frame has no shift
+    LDX  #$0F14       ; Left screen block
+frame:
+    LDU  #sprite      ; Read the same sprite each frame
+row:
+    LDA  shift_count
+    STA  shifts_left
+    LDA  ,U+          ; A begins with the original row
+    LDB  #0           ; B begins with an empty right byte
+    TST  shifts_left
+    BEQ  draw_row
+shift_row:
+    LSRA              ; A's low bit goes into carry
+pass_carry:
+    RORB              ; Carry goes into B's high bit
+    DEC  shifts_left
+    BNE  shift_row
+draw_row:
+    STA  ,X           ; Left block gets A
+write_right:
+    STB  1,X          ; Right block gets B
+    LEAX 40,X         ; Move down one scanline
+    CMPU #sprite_end
+    BNE  row
+frame_done:
+    LEAX -320,X       ; Return to the top of the block
+    LDA  shift_count
+    INCA
+    CMPA #9           ; Offsets 0 through 8 are complete
+    BEQ  done
+    STA  shift_count
+    BRA  frame
+done:
+    RTS
+
+sprite:
+    FCB  %00010000
+    FCB  %00011000
+    FCB  %00011100
+    FCB  %11111110
+    FCB  %11111110
+    FCB  %00011100
+    FCB  %00011000
+    FCB  %00010000
+sprite_end:
+shift_count: FCB 0    ; Pixel offset of the frame
+shifts_left: FCB 0    ; Shifts remaining for this row</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Load address <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Enter</kbd> to run</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Execution Monitor</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Ready</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Execution controls">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Step</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Reset</button>
+          </div>
+          <dl class="registers" aria-label="Processor state">
+            <div><dt title="Accumulator A, the left sprite byte">A · left byte</dt><dd data-register="a" data-binary="8">—</dd></div>
+            <div><dt title="Accumulator B, the right sprite byte">B · right byte</dt><dd data-register="b" data-binary="8">—</dd></div>
+            <div><dt title="Carry flag, the bit passed between A and B">Carry</dt><dd data-register="c">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Shape RAM preview</h3><span id="scroll-frame" data-frame-boundary="frame_done" data-frame-checkpoints="shift_row pass_carry write_right" data-show-offset="true">No frame yet</span></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-blocks="2" width="320" height="200" role="img" aria-label="MO5 screen with two adjacent sprite blocks outlined">MO5 screen preview</canvas>
+                <figcaption>Screen · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Blank 16 by 8 pixel preview"></div>
+                <figcaption><span>Left block</span><span>Right block</span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Left block (20, 12) · Pixel (160, 96) · <code>$0F14</code></p>
+            <p class="trace-detail" id="trace-detail">Run plays nine frames. Pause and use Step to watch the carry flag between instructions.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <details class="experiment">
+            <summary>See a bit cross on the first shift</summary>
+            <p>Change the first <code>FCB %00010000</code> to <code>FCB %10000001</code> and press Run. At one pixel right, the first row of the zoom reads <code>01000000</code> on the left and <code>10000000</code> on the right.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>How the Shift Works</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="LDU LDA LDB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Start with one row</strong><span>Read the original sprite byte into A. Start B at zero so the right block receives only pixels that spill from the left.</span></span>
+              <code>LDA / LDB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="LSRA RORB DEC" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Pass a bit through carry</strong><span><code>LSRA</code> shifts A right and sends its low bit to C. <code>RORB</code> shifts B right and takes that bit into its high end. Repeat once per pixel of offset.</span></span>
+              <code>LSRA / RORB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="STB CMPU" data-instructions="STA ,X|LEAX 40,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Write both blocks</strong><span>Store A in the left block and B in the right. Advance 40 bytes to draw the next scanline.</span></span>
+              <code>STA / STB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="3" data-mnemonics="INCA CMPA BRA RTS" data-instructions="LEAX -320,X" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">4</span>
+              <span class="logic-text"><strong>Generate the next frame</strong><span>Move back to the top of the sprite and increase the shift count. At eight pixels, every bit has moved into the right block.</span></span>
+              <code>INCA / CMPA</code>
+            </button>
+          </li>
+        </ol>
+        <section class="shift-performance" aria-labelledby="performance-title">
+          <h3 id="performance-title">Which approach is faster?</h3>
+          <p><strong>The pre-shifted frame table draws about 3.4× faster on average.</strong> Its loop takes 248 MC6809E cycles per frame. The carry loop takes 512 cycles at the 1-pixel offset and averages 848 cycles across all nine offsets. These counts cover the eight scanlines and exclude frame setup and playback pauses.</p>
+          <p>The pre-shifted approach stores 144 bytes of frame data. The carry approach uses 10 bytes for the sprite and its two counters, then shifts each row at runtime.</p>
+          <p>Both demos play at roughly 240 ms per frame, so they look equally fast when you press <strong>Run</strong>.</p>
+          <p><a href="sprite-scroll.html">Pre-shifted lesson</a> · <a href="https://www.maddes.net/m6809pm/appendix_d.htm">Motorola instruction timings</a></p>
+        </section>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">MO5 video memory</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Instruction reference</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo by Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

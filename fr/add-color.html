@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181b29">
+  <meta name="description" content="Définissez dix paires de couleurs de premier plan et de fond dans la mémoire de couleur du Thomson MO5 et dessinez un motif diagonal en assembleur MC6809E.">
+  <title>Ajouter des couleurs · Initiation au 6809E sur MO5</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../cpu.js" defer></script>
+  <script src="../sprite.js" defer></script>
+  <script src="../lesson.js" defer></script>
+</head>
+<body class="sprite-lesson color-background-lesson">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="index.html" aria-label="Accueil de l’initiation au 6809E sur MO5">
+        <span class="brand-icon" aria-hidden="true">›_</span>
+        <span>Initiation au 6809E sur MO5</span>
+      </a>
+      <nav class="site-navigation" aria-label="Navigation du site">
+        <a class="reference-link" href="lessons.html">Leçons</a>
+        <a class="reference-link" href="reference.html">Référence</a>
+        <a class="reference-link language-link" href="../add-color.html" lang="en" hreflang="en" aria-label="English" title="English">EN</a>
+      </nav>
+      <nav class="lesson-navigation" aria-label="Navigation entre les leçons">
+        <a class="reference-link" href="scroll-ten-blocks.html"><span aria-hidden="true">←</span> Déplacer un sprite sur 10 blocs</a>
+        <a class="reference-link" href="scroll-in-color.html">Déplacer un sprite sur des blocs colorés <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <p class="lesson-context"><span class="lesson-number">Leçon 08</span><span>Mémoire de couleur</span></p>
+        <h1 id="lesson-title">Ajouter <span>des couleurs</span></h1>
+        <p class="lesson-intro">Dessinez un motif diagonal et attribuez à dix blocs 8×8 voisins leurs propres couleurs de premier plan et de fond.</p>
+        <div class="lesson-downloads" role="group" aria-label="Téléchargements de la leçon">
+          <button type="button" class="reference-link" id="download-fragment" data-filename="add-color-fragment.asm" title="Télécharger le contenu de l’éditeur">Extrait de code</button>
+          <a class="reference-link" href="../examples/add-color-mo5.asm" download>Code MO5 complet</a>
+          <a class="reference-link" href="../examples/add-color-mo5.k7" download>Cassette K7</a>
+        </div>
+        <p class="download-hint">Montez la cassette, puis saisissez <code>LOADM"",,R</code> dans le BASIC du MO5.</p>
+      </div>
+      <figure class="machine">
+        <img src="../assets/thomson-mo5.webp" width="896" height="410" alt="Ordinateur Thomson MO5 avec son clavier AZERTY d’origine">
+        <figcaption><strong>Thomson MO5</strong><span>320 × 200 pixels</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="workbench">
+      <section class="panel assembly" aria-labelledby="assembly-title">
+        <header class="panel-header">
+          <h2 id="assembly-title"><span class="panel-icon" aria-hidden="true">›_</span>Assembleur MC6809E</h2>
+          <div class="assembly-actions">
+            <button type="button" id="copy-source" disabled title="Copier le code assembleur">Copier</button>
+            <button type="button" id="restore" disabled title="Rétablir le code d’origine de la leçon">Rétablir le code</button>
+            <span class="visually-hidden" id="copy-status" role="status"></span>
+          </div>
+        </header>
+        <div class="editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <div class="editor-field">
+            <div class="editor-mirror" id="editor-mirror" aria-hidden="true"><pre id="assembly-display"></pre></div>
+            <textarea id="source" data-instruction-limit="55000" data-run-batch="55000" data-highlight-first-execution aria-label="Code source en assembleur MC6809E" aria-describedby="assembly-hint" aria-keyshortcuts="Control+Enter Meta+Enter" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="8192">
+; Sélectionner la mémoire de couleur et remplir l’écran en gris sur noir.
+    LDA  $A7C0
+    ANDA #$FE         ; Mettre le bit 0 à zéro pour sélectionner la mémoire de couleur.
+    STA  $A7C0
+    LDU  #$0000
+    LDA  #$80         ; Premier plan 8 (gris), fond 0 (noir).
+color_screen:
+    STA  ,U+
+    CMPU #$1F40
+    BNE  color_screen
+
+; Attribuer leurs propres couleurs de premier plan et de fond aux blocs 21 à 30.
+    LDX  #$0F15       ; Adresse du coin supérieur gauche du bloc (21, 12).
+    LDU  #track_colors
+color_block:
+    LDA  ,U+          ; Bits de poids fort = premier plan, bits de poids faible = fond.
+    LDB  #8
+color_row:
+    STA  ,X
+    LEAX 40,X         ; Même colonne de blocs, ligne d’écran suivante.
+    DECB
+    BNE  color_row
+    LEAX -319,X       ; Remonter de huit lignes et avancer d’un bloc.
+    CMPU #track_colors_end
+    BNE  color_block
+
+; Sélectionner la mémoire de forme aux mêmes adresses pour dessiner le motif.
+    LDA  $A7C0
+    ORA  #1
+    STA  $A7C0
+
+; Remplir la mémoire de forme visible avec le motif diagonal répété.
+    LDU  #$0000
+bg_tile:
+    LDX  #background
+    LDA  ,X+
+bg_row:
+    LDB  #40
+bg_column:
+    STA  ,U+
+    DECB
+    BNE  bg_column
+    LDA  ,X+
+    BNE  bg_row      ; Zéro marque la fin du motif
+    CMPU #$1F40      ; Premier octet après la mémoire de forme visible
+    BNE  bg_tile
+
+    RTS
+
+; Un octet de couleur par bloc, de gauche à droite.
+track_colors:
+    FCB  $74,$B1,$06,$F4,$A5,$D0,$35,$49,$E1,$0F
+track_colors_end:
+
+background:
+    FCB  %10000000,%01000000,%00100000,%00010000
+    FCB  %00001000,%00000100,%00000010,%00000001
+    FCB  0</textarea>
+          </div>
+        </div>
+        <footer class="panel-footer" id="assembly-hint"><span>Adresse de chargement <strong>$2200</strong></span><span><kbd id="run-shortcut">Ctrl + Entrée</kbd> pour exécuter</span></footer>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <header class="panel-header">
+          <h2 id="monitor-title"><span class="panel-icon monitor-icon" aria-hidden="true">▥</span>Suivi de l’exécution</h2>
+          <output class="machine-status" id="machine-status" aria-live="off" data-state="ready">Prêt</output>
+        </header>
+        <div class="monitor-body">
+          <div class="controls" role="group" aria-label="Commandes d’exécution">
+            <button type="button" class="run" id="run"><span class="control-icon" id="run-icon" aria-hidden="true">▶</span><span id="run-label">Exécuter</span></button>
+            <button type="button" id="step"><span class="control-icon step-icon" aria-hidden="true">▸▏</span>Pas à pas</button>
+            <button type="button" id="reset"><span class="control-icon reset-icon" aria-hidden="true">↺</span>Réinitialiser</button>
+          </div>
+          <dl class="registers" aria-label="État du processeur">
+            <div><dt title="Accumulateur A, octet de couleur ou du motif">A</dt><dd data-register="a" data-hex="2">—</dd></div>
+            <div><dt title="Accumulateur B, compteur de la boucle active">B</dt><dd data-register="b">—</dd></div>
+            <div><dt title="X pointe vers le bloc de couleur ou les données du motif">X</dt><dd data-register="x" data-hex="4">—</dd></div>
+            <div><dt title="U pointe vers la table des couleurs ou l’adresse d’écran">U</dt><dd data-register="u" data-hex="4">—</dd></div>
+          </dl>
+
+          <div class="video-output">
+            <div class="trace-heading"><h3>Aperçu couleur du MO5</h3></div>
+            <div class="sprite-layout">
+              <figure class="screen-preview">
+                <canvas id="mo5-screen" data-banked-video="true" data-blocks="2" data-preview-address="0x0F15" width="320" height="200" role="img" aria-label="Écran du Thomson MO5 avec les deux premiers blocs colorés encadrés">Aperçu de l’écran du MO5</canvas>
+                <figcaption>Écran · 320 × 200</figcaption>
+              </figure>
+              <figure class="zoom-preview">
+                <div id="sprite-zoom" class="sprite-zoom" role="img" aria-label="Aperçu vide de 16 pixels sur 8"></div>
+                <figcaption><span>Bloc 21 · <code data-color-byte="0" title="Octet de couleur de la ligne d’écran supérieure">—</code></span><span>Bloc 22 · <code data-color-byte="1" title="Octet de couleur de la ligne d’écran supérieure">—</code></span></figcaption>
+              </figure>
+            </div>
+            <p class="sprite-position" id="sprite-position">Bloc gauche (21, 12) · Pixel (168, 96) · <code>$0F15</code></p>
+            <p class="trace-detail" id="trace-detail">Exécuter met chaque instruction en surbrillance à son premier passage, pendant la configuration des couleurs et le dessin du motif.</p>
+            <div class="visually-hidden" id="announcement" role="status" aria-atomic="true"></div>
+          </div>
+          <p class="instruction-count" id="instruction-count">0 instruction</p>
+          <details class="experiment">
+            <summary>Inverser les couleurs du premier bloc</summary>
+            <p>Remplacez <code>$74</code> par <code>$47</code> dans <code>track_colors</code>, puis cliquez sur Exécuter. Le bloc 21 passe du blanc sur bleu au bleu sur blanc.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel logic" aria-labelledby="logic-title">
+        <header class="panel-header">
+          <h2 id="logic-title"><span class="panel-icon logic-icon" aria-hidden="true">↳</span>Fonctionnement des couleurs</h2>
+        </header>
+        <ol class="logic-list" role="list">
+          <li>
+            <button type="button" data-concept="0" data-mnemonics="ANDA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">1</span>
+              <span class="logic-text"><strong>Sélectionner la mémoire de couleur</strong><span>Mettez à zéro le bit 0 de <code>$A7C0</code> pour écrire des octets de couleur. Dans <code>$74</code>, les quatre bits de poids fort donnent un premier plan blanc et les quatre bits de poids faible un fond bleu.</span></span>
+              <code>ANDA</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="1" data-mnemonics="FCB" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">2</span>
+              <span class="logic-text"><strong>Définir les couleurs de dix blocs</strong><span>Lisez un octet de couleur par bloc dans <code>track_colors</code>. Écrivez-le sur les huit lignes d’écran du bloc, puis avancez d’une colonne.</span></span>
+              <code>FCB</code>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-concept="2" data-mnemonics="ORA STA" aria-pressed="false">
+              <span class="logic-step" aria-hidden="true">3</span>
+              <span class="logic-text"><strong>Dessiner le motif diagonal</strong><span>Mettez à 1 le bit 0 de <code>$A7C0</code> pour écrire des octets de forme. Un bit à 1 affiche la couleur de premier plan et un bit à 0 affiche la couleur de fond définie à la même adresse.</span></span>
+              <code>ORA / STA</code>
+            </button>
+          </li>
+        </ol>
+        <p class="panel-footer">Le zoom montre les blocs 21 et 22 avec leurs octets de couleur.</p>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>MC6809E · Thomson MO5</span>
+      <div class="footer-links">
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Clefs%20Pour%20MO5%20%28Blanchard%20-%20Memento%20PSI%201985%29.pdf#page=112">Mémoire vidéo du MO5</a>
+        <a href="https://www.maddes.net/m6809pm/appendix_a.htm">Référence des instructions</a>
+        <a href="https://www.retronik.fr/DOCUMENTS/Info/Thomson_MOTO/Le%20Manuel%20Technique%20du%20MO5%20%28Oury%20-%20Cedic%20Nathan%201985%29.pdf#page=21">Palette du MO5</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-white_(cropped).jpg">Photo de Rama</a>
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/fr/">CC BY-SA 3.0 FR</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
