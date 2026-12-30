@@ -2,6 +2,8 @@
 
 An interactive introduction to the Thomson MO5’s MC6809E processor.
 
+Live here https://squeepty.github.io/6809E-ASM-MO5/ 🔥
+
 1. [Count to 10](index.html) writes ten numbers to shape RAM at `$0F14`. The monitor traces each number and shows its eight-pixel pattern.
 2. [Draw an 8×8 sprite](sprite.html) copies eight binary bytes to shape RAM with a nine-instruction routine. The screen preview and zoom update as each row is written.
 3. [Fill the screen with a pattern](screen-fill.html) repeats an eight-row tile across all 8,000 bytes of visible shape RAM. The monitor shows the diagonal pattern as it fills in.
